@@ -13,7 +13,7 @@ namespace WinMemoryCleaner
         private string _background, _browse;
         private string _close, _closeAfterOptimization, _closeToTheNotificationArea, _collapse, _combinedPageList, _combinedPageListDescription, _createStartMenuShortcut;
         private string _dangerLevel;
-        private string _error, _errorAdminPrivilegeRequired, _errorCanNotSaveLog, _errorMemoryAreaOptimizationNotSupported, _errorResetCommand, _everyHour, _exit, _expand;
+        private string _error, _errorAdminPrivilegeRequired, _errorCanNotSaveLog, _errorMemoryAreaOptimizationNotSupported, _errorResetCommand, _everyHour, _exclude, _exit, _expand;
         private string _free;
         private string _garbageCollector;
         private string _help, _hotkeyIsInUseByOperatingSystem;
@@ -24,8 +24,8 @@ namespace WinMemoryCleaner
         private string _ok, _optimizationHotkey, _optimize, _optimizeOnMiddleMouseClick, _optimizing;
         private string _pauseInFullscreen, _physicalMemory, _processExclusionList, _protectForegroundProcess;
         private string _reason, _registryCache, _registryCacheDescription, _remove, _reset, _resetCommand, _resetConfirmation, _runOnLowPriority, _runOnStartup;
-        private string _schedule, _seconds, _settings, _showMemoryUsage, _showOptimizationNotifications, _showVirtualMemory, _standbyList, _standbyListDescription, _standbyListLowPriority, _standbyListLowPriorityDescription, _standbyListThreshold, _startMinimized, _support, _supportMessage, _supportTitle, _systemFileCache, _systemFileCacheDescription;
-        private string _text, _trayIcon;
+        private string _schedule, _seconds, _settings, _showMemoryUsage, _showOptimizationNotifications, _showVirtualMemory, _standbyFreeMemoryThreshold, _standbyList, _standbyListDescription, _standbyListLowPriority, _standbyListLowPriorityDescription, _standbyListThreshold, _startMinimized, _support, _supportMessage, _supportTitle, _systemFileCache, _systemFileCacheDescription;
+        private string _text, _topProcesses, _trayIcon, _trayIconFontSize, _trim;
         private string _updatedToVersion, _used, _useTransparentBackground;
         private string _virtualMemory;
         private string _warningLevel, _whenFreePhysicalMemoryIsBelow, _workingSet, _workingSetDescription;
@@ -185,6 +185,24 @@ namespace WinMemoryCleaner
             private set { _everyHour = value.Capitalize(); }
         }
 
+        private static string CapitalizeFirstLetter(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return value;
+            }
+
+            var culture = Localizer.Culture ?? System.Globalization.CultureInfo.InvariantCulture;
+            return value.Substring(0, 1).ToUpper(culture) + value.Substring(1);
+        }
+
+        [DataMember]
+        public string Exclude
+        {
+            get { return _exclude; }
+            private set { _exclude = value.Capitalize(); }
+        }
+
         [DataMember]
         public string Exit
         {
@@ -287,7 +305,7 @@ namespace WinMemoryCleaner
         public string MinProcessMemory
         {
             get { return _minProcessMemory; }
-            private set { _minProcessMemory = value.Capitalize(); }
+            private set { _minProcessMemory = CapitalizeFirstLetter(value); }
         }
 
         [DataMember]
@@ -494,6 +512,13 @@ namespace WinMemoryCleaner
         }
 
         [DataMember]
+        public string StandbyFreeMemoryThreshold
+        {
+            get { return _standbyFreeMemoryThreshold; }
+            private set { _standbyFreeMemoryThreshold = CapitalizeFirstLetter(value); }
+        }
+
+        [DataMember]
         public string StandbyList
         {
             get { return _standbyList; }
@@ -525,7 +550,7 @@ namespace WinMemoryCleaner
         public string StandbyListThreshold
         {
             get { return _standbyListThreshold; }
-            private set { _standbyListThreshold = value.Capitalize(); }
+            private set { _standbyListThreshold = CapitalizeFirstLetter(value); }
         }
 
         [DataMember]
@@ -578,10 +603,31 @@ namespace WinMemoryCleaner
         }
 
         [DataMember]
+        public string TopProcesses
+        {
+            get { return _topProcesses; }
+            private set { _topProcesses = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string TrayIcon
         {
             get { return _trayIcon; }
             private set { _trayIcon = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string TrayIconFontSize
+        {
+            get { return _trayIconFontSize; }
+            private set { _trayIconFontSize = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Trim
+        {
+            get { return _trim; }
+            private set { _trim = value.Capitalize(); }
         }
 
         [DataMember]

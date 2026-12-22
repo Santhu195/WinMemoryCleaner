@@ -10,9 +10,10 @@ namespace WinMemoryCleaner
 {
     public class Log : IJsonSerializable
     {
-        public Log(Enums.Log.Levels level, string message, ILogData data = null, [CallerMemberName] string method = null, DateTimeOffset? timestamp = null)
+        public Log(Enums.Log.Levels level, string message, ILogData data = null, [CallerMemberName] string method = null, DateTimeOffset? timestamp = null, int eventId = 0)
         {
             Data = data;
+            EventId = eventId;
             Level = level;
             Method = method;
             Message = message;
@@ -20,6 +21,8 @@ namespace WinMemoryCleaner
         }
 
         public ILogData Data { get; private set; }
+
+        public int EventId { get; private set; }
 
         public Enums.Log.Levels Level { get; private set; }
 
@@ -40,8 +43,8 @@ namespace WinMemoryCleaner
             var timestamp = Timestamp.ToString("yyyy-MM-dd'T'HH:mm:ss.fffK", CultureInfo.InvariantCulture);
 
             return data == null
-                ? new { timestamp, level, method = Method, message = Message, data = (object)null }
-                : (object)new { timestamp, level, method = Method, message = Message, data };
+                ? new { timestamp, level, eventId = EventId, method = Method, message = Message, data = (object)null }
+                : (object)new { timestamp, level, eventId = EventId, method = Method, message = Message, data };
         }
 
         /// <summary>Returns a human-readable string representation for debugging.</summary>

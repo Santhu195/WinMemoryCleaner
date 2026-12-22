@@ -268,9 +268,11 @@ namespace WinMemoryCleaner
         {
             try
             {
+                var fontSize = (float)Math.Max(8.0, Math.Min(24.0, Settings.TrayIconFontSize));
+
                 using (var image = new Bitmap(16, 16))
                 using (var graphics = Graphics.FromImage(image))
-                using (var font = new Font("Consolas", 14F, FontStyle.Regular, GraphicsUnit.Pixel))
+                using (var font = new Font("Consolas", fontSize, FontStyle.Regular, GraphicsUnit.Pixel))
                 using (var format = new StringFormat())
                 using (var backgroundBrush = GetBackgroundBrush(memory, isOptimizing))
                 using (var textBrush = GetTextBrush(memory, isOptimizing))

@@ -25,11 +25,7 @@ namespace WinMemoryCleaner
                 Trace.AutoFlush = true;
 
                 Trace.Listeners.Clear();
-                Trace.Listeners.AddRange(new TraceListener[]
-                {
-                    new ConsoleTraceListener(false) { Name = Constants.App.Title },
-                    new EventLogTraceListener(Constants.App.Title)
-                });
+                Trace.Listeners.Add(new ConsoleTraceListener(false) { Name = Constants.App.Title });
             }
             catch
             {
@@ -186,14 +182,47 @@ namespace WinMemoryCleaner
             Log(new Log(Enums.Log.Levels.Error, message, null, method));
         }
 
-        private static void Event(string message, EventLogEntryType type = EventLogEntryType.Information)
+        private static void Event(string message, EventLogEntryType type = EventLogEntryType.Information, int eventId = Constants.App.EventId.General)
         {
             try
             {
-                EventLog.WriteEntry(Constants.App.Title, message, type);
+                EventLog.WriteEntry(Constants.App.Title, message, type, eventId);
             }
             catch
             {
+            }
+        }
+
+        internal static int GetEventId(Log log)
+        {
+            if (log == null)
+            {
+                return Constants.App.EventId.General;
+            }
+
+            if (log.EventId > 0)
+            {
+                return log.EventId;
+            }
+
+            var isOptimizationData = log.Data is LogOptimizationData;
+
+            switch (log.Level)
+            {
+                case Enums.Log.Levels.Debug:
+                    return Constants.App.EventId.Debug;
+
+                case Enums.Log.Levels.Information:
+                    return isOptimizationData ? Constants.App.EventId.MemoryOptimized : Constants.App.EventId.General;
+
+                case Enums.Log.Levels.Warning:
+                    return Constants.App.EventId.Warning;
+
+                case Enums.Log.Levels.Error:
+                    return isOptimizationData ? Constants.App.EventId.OptimizationError : Constants.App.EventId.Error;
+
+                default:
+                    return Constants.App.EventId.General;
             }
         }
 
@@ -260,8 +289,9 @@ namespace WinMemoryCleaner
                     }
                 }
 
-                // Write structured JSON to Trace listeners (EventLog, etc.)
+                // Write structured JSON to Trace listeners and Event Viewer with stable Event ID
                 message = Helper.Serialize(log);
+                var eventId = GetEventId(log);
 
                 switch (log.Level)
                 {
@@ -277,6 +307,7 @@ namespace WinMemoryCleaner
                         if (IsInformationEnabled)
                         {
                             Trace.TraceInformation(message);
+                            Event(message, EventLogEntryType.Information, eventId);
                         }
 
                         break;
@@ -285,6 +316,7 @@ namespace WinMemoryCleaner
                         if (IsWarningEnabled)
                         {
                             Trace.TraceWarning(message);
+                            Event(message, EventLogEntryType.Warning, eventId);
                         }
 
                         break;
@@ -293,6 +325,7 @@ namespace WinMemoryCleaner
                         if (IsErrorEnabled)
                         {
                             Trace.TraceError(message);
+                            Event(message, EventLogEntryType.Error, eventId);
                         }
 
                         break;

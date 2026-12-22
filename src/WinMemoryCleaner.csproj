@@ -127,6 +127,7 @@
     <Compile Include="Core\Migrator.cs" />
     <Compile Include="Core\ObservableObject.cs" />
     <Compile Include="Core\OptimizationTiming.cs" />
+    <Compile Include="Core\PortableConfig.cs" />
     <Compile Include="Core\Settings.cs" />
     <Compile Include="Core\Structs.cs" />
     <Compile Include="Core\Themer.cs" />
@@ -151,6 +152,7 @@
     <Compile Include="Model\Memory\MemoryListStats.cs" />
     <Compile Include="Model\Memory\MemorySize.cs" />
     <Compile Include="Model\Memory\MemoryStats.cs" />
+    <Compile Include="Model\Memory\ProcessMemoryInfo.cs" />
     <Compile Include="Model\ObservableItem.cs" />
     <Compile Include="Model\OperatingSystem.cs" />
     <Compile Include="Model\ProcessResult.cs" />
@@ -167,6 +169,7 @@
     <Compile Include="Test\LocalizationTests.cs" />
     <Compile Include="Test\Mocker.cs" />
     <Compile Include="Test\ModelTests.cs" />
+    <Compile Include="Test\PortableConfigTests.cs" />
     <Compile Include="Test\ReflectionCoverageTests.cs" />
     <Compile Include="Test\ReleaseMemoryTests.cs" />
     <Compile Include="Test\ServiceTests.cs" />

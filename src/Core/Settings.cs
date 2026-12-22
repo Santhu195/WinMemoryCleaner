@@ -80,6 +80,8 @@ namespace WinMemoryCleaner
 
         public static byte TrayIconDangerLevel { get; set; }
 
+        public static double TrayIconFontSize { get; set; }
+
         public static bool TrayIconOptimizeOnMiddleMouseClick { get; set; }
 
         public static Brush TrayIconOptimizingColor { get; set; }
@@ -128,6 +130,7 @@ namespace WinMemoryCleaner
             TrayIconBackgroundColor = Brushes.DarkGreen;
             TrayIconDangerColor = Brushes.DarkRed;
             TrayIconDangerLevel = 90;
+            TrayIconFontSize = 14;
             TrayIconOptimizeOnMiddleMouseClick = false;
             TrayIconOptimizingColor = Brushes.DimGray;
             TrayIconShowMemoryUsage = false;
@@ -142,6 +145,97 @@ namespace WinMemoryCleaner
             {
                 if (!loadUserValues)
                 {
+                    return;
+                }
+
+                if (PortableConfig.IsEnabled)
+                {
+                    var portable = PortableConfig.Load();
+
+                    if (portable.Count > 0)
+                    {
+                        string rawExclusions;
+                        if (portable.TryGetValue("ProcessExclusionList", out rawExclusions) && !string.IsNullOrWhiteSpace(rawExclusions))
+                        {
+                            foreach (var name in rawExclusions.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries))
+                            {
+                                ProcessExclusionList.Add(name.RemoveWhitespaces().Replace(".exe", string.Empty).ToLower(_culture));
+                            }
+                        }
+
+                        Func<string, object, object> getPortable = (name, fallback) =>
+                        {
+                            string raw;
+                            return portable.TryGetValue(name, out raw) ? (object)raw : fallback;
+                        };
+
+                        AlwaysOnTop = Convert.ToBoolean(getPortable(Helper.NameOf(() => AlwaysOnTop), AlwaysOnTop), _culture);
+                        AutoOptimizationInterval = Convert.ToInt32(getPortable(Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval), _culture);
+                        AutoOptimizationMemoryUsage = Convert.ToInt32(getPortable(Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage), _culture);
+                        AutoStandbyFreeMemoryThresholdMb = Convert.ToInt32(getPortable(Helper.NameOf(() => AutoStandbyFreeMemoryThresholdMb), AutoStandbyFreeMemoryThresholdMb), _culture);
+                        AutoStandbyListThresholdMb = Convert.ToInt32(getPortable(Helper.NameOf(() => AutoStandbyListThresholdMb), AutoStandbyListThresholdMb), _culture);
+                        AutoUpdate = Convert.ToBoolean(getPortable(Helper.NameOf(() => AutoUpdate), AutoUpdate), _culture);
+                        CloseAfterOptimization = Convert.ToBoolean(getPortable(Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization), _culture);
+                        CloseToTheNotificationArea = Convert.ToBoolean(getPortable(Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea), _culture);
+                        CompactMode = Convert.ToBoolean(getPortable(Helper.NameOf(() => CompactMode), CompactMode), _culture);
+                        CreateStartMenuShortcut = Convert.ToBoolean(getPortable(Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut), _culture);
+                        FontSize = Convert.ToDouble(getPortable(Helper.NameOf(() => FontSize), FontSize), _culture);
+                        Language = Convert.ToString(getPortable(Helper.NameOf(() => Language), Language), CultureInfo.InvariantCulture);
+
+                        Enums.Memory.Areas pAreas;
+                        if (Enum.TryParse(Convert.ToString(getPortable(Helper.NameOf(() => MemoryAreas), MemoryAreas), _culture), out pAreas) && pAreas.IsValid())
+                        {
+                            if ((pAreas & Enums.Memory.Areas.StandbyList) != 0 && (pAreas & Enums.Memory.Areas.StandbyListLowPriority) != 0)
+                            {
+                                pAreas &= ~Enums.Memory.Areas.StandbyListLowPriority;
+                            }
+
+                            MemoryAreas = pAreas;
+                        }
+
+                        MinProcessWorkingSetMb = Convert.ToInt32(getPortable(Helper.NameOf(() => MinProcessWorkingSetMb), MinProcessWorkingSetMb), _culture);
+
+                        Key pKey;
+                        if (Enum.TryParse(Convert.ToString(getPortable(Helper.NameOf(() => OptimizationKey), OptimizationKey), _culture), out pKey) && pKey.IsValid())
+                        {
+                            OptimizationKey = pKey;
+                        }
+
+                        ModifierKeys pModifiers;
+                        if (Enum.TryParse(Convert.ToString(getPortable(Helper.NameOf(() => OptimizationModifiers), OptimizationModifiers), _culture), out pModifiers) && pModifiers.IsValid())
+                        {
+                            OptimizationModifiers = pModifiers;
+                        }
+
+                        PauseInFullscreen = Convert.ToBoolean(getPortable(Helper.NameOf(() => PauseInFullscreen), PauseInFullscreen), _culture);
+                        PositionLeft = Convert.ToDouble(getPortable(Helper.NameOf(() => PositionLeft), PositionLeft), _culture);
+                        PositionTop = Convert.ToDouble(getPortable(Helper.NameOf(() => PositionTop), PositionTop), _culture);
+                        ProtectForegroundProcess = Convert.ToBoolean(getPortable(Helper.NameOf(() => ProtectForegroundProcess), ProtectForegroundProcess), _culture);
+
+                        Enums.Priority pPriority;
+                        if (Enum.TryParse(Convert.ToString(getPortable(Helper.NameOf(() => RunOnPriority), RunOnPriority), _culture), out pPriority) && pPriority.IsValid())
+                        {
+                            RunOnPriority = pPriority;
+                        }
+
+                        RunOnStartup = Convert.ToBoolean(getPortable(Helper.NameOf(() => RunOnStartup), RunOnStartup), _culture);
+                        ShowOptimizationNotifications = Convert.ToBoolean(getPortable(Helper.NameOf(() => ShowOptimizationNotifications), ShowOptimizationNotifications), _culture);
+                        ShowVirtualMemory = Convert.ToBoolean(getPortable(Helper.NameOf(() => ShowVirtualMemory), ShowVirtualMemory), _culture);
+                        StartMinimized = Convert.ToBoolean(getPortable(Helper.NameOf(() => StartMinimized), StartMinimized), _culture);
+                        TrayIconBackgroundColor = Convert.ToString(getPortable(Helper.NameOf(() => TrayIconBackgroundColor), TrayIconBackgroundColor), _culture).ToBrush(TrayIconBackgroundColor);
+                        TrayIconDangerColor = Convert.ToString(getPortable(Helper.NameOf(() => TrayIconDangerColor), TrayIconDangerColor), _culture).ToBrush(TrayIconDangerColor);
+                        TrayIconDangerLevel = Convert.ToByte(getPortable(Helper.NameOf(() => TrayIconDangerLevel), TrayIconDangerLevel), _culture);
+                        TrayIconFontSize = Convert.ToDouble(getPortable(Helper.NameOf(() => TrayIconFontSize), TrayIconFontSize), _culture);
+                        TrayIconOptimizeOnMiddleMouseClick = Convert.ToBoolean(getPortable(Helper.NameOf(() => TrayIconOptimizeOnMiddleMouseClick), TrayIconOptimizeOnMiddleMouseClick), _culture);
+                        TrayIconOptimizingColor = Convert.ToString(getPortable(Helper.NameOf(() => TrayIconOptimizingColor), TrayIconOptimizingColor), _culture).ToBrush(TrayIconOptimizingColor);
+                        TrayIconShowMemoryUsage = Convert.ToBoolean(getPortable(Helper.NameOf(() => TrayIconShowMemoryUsage), TrayIconShowMemoryUsage), _culture);
+                        TrayIconTextColor = Convert.ToString(getPortable(Helper.NameOf(() => TrayIconTextColor), TrayIconTextColor), _culture).ToBrush(TrayIconTextColor);
+                        TrayIconUseTransparentBackground = Convert.ToBoolean(getPortable(Helper.NameOf(() => TrayIconUseTransparentBackground), TrayIconUseTransparentBackground), _culture);
+                        TrayIconWarningColor = Convert.ToString(getPortable(Helper.NameOf(() => TrayIconWarningColor), TrayIconWarningColor), _culture).ToBrush(TrayIconWarningColor);
+                        TrayIconWarningLevel = Convert.ToByte(getPortable(Helper.NameOf(() => TrayIconWarningLevel), TrayIconWarningLevel), _culture);
+                        UseHotkey = Convert.ToBoolean(getPortable(Helper.NameOf(() => UseHotkey), UseHotkey), _culture);
+                    }
+
                     return;
                 }
 
@@ -221,6 +315,7 @@ namespace WinMemoryCleaner
                         TrayIconBackgroundColor = Convert.ToString(key.GetValue(Helper.NameOf(() => TrayIconBackgroundColor), TrayIconBackgroundColor), _culture).ToBrush(TrayIconBackgroundColor);
                         TrayIconDangerColor = Convert.ToString(key.GetValue(Helper.NameOf(() => TrayIconDangerColor), TrayIconDangerColor), _culture).ToBrush(TrayIconDangerColor);
                         TrayIconDangerLevel = Convert.ToByte(key.GetValue(Helper.NameOf(() => TrayIconDangerLevel), TrayIconDangerLevel), _culture);
+                        TrayIconFontSize = Convert.ToDouble(key.GetValue(Helper.NameOf(() => TrayIconFontSize), TrayIconFontSize), _culture);
                         TrayIconOptimizeOnMiddleMouseClick = Convert.ToBoolean(key.GetValue(Helper.NameOf(() => TrayIconOptimizeOnMiddleMouseClick), TrayIconOptimizeOnMiddleMouseClick), _culture);
                         TrayIconOptimizingColor = Convert.ToString(key.GetValue(Helper.NameOf(() => TrayIconOptimizingColor), TrayIconOptimizingColor), _culture).ToBrush(TrayIconOptimizingColor);
                         TrayIconShowMemoryUsage = Convert.ToBoolean(key.GetValue(Helper.NameOf(() => TrayIconShowMemoryUsage), TrayIconShowMemoryUsage), _culture);
@@ -275,6 +370,54 @@ namespace WinMemoryCleaner
         {
             try
             {
+                if (PortableConfig.IsEnabled)
+                {
+                    var portable = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        { "ProcessExclusionList", string.Join("|", ProcessExclusionList.Select(p => p.RemoveWhitespaces().Replace(".exe", string.Empty).ToLower(_culture)).ToArray()) },
+                        { Helper.NameOf(() => AlwaysOnTop), AlwaysOnTop.ToString(_culture) },
+                        { Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval.ToString(_culture) },
+                        { Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage.ToString(_culture) },
+                        { Helper.NameOf(() => AutoStandbyFreeMemoryThresholdMb), AutoStandbyFreeMemoryThresholdMb.ToString(_culture) },
+                        { Helper.NameOf(() => AutoStandbyListThresholdMb), AutoStandbyListThresholdMb.ToString(_culture) },
+                        { Helper.NameOf(() => AutoUpdate), AutoUpdate.ToString(_culture) },
+                        { Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization.ToString(_culture) },
+                        { Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea.ToString(_culture) },
+                        { Helper.NameOf(() => CompactMode), CompactMode.ToString(_culture) },
+                        { Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut.ToString(_culture) },
+                        { Helper.NameOf(() => FontSize), FontSize.ToString(_culture) },
+                        { Helper.NameOf(() => Language), Language },
+                        { Helper.NameOf(() => MemoryAreas), ((int)MemoryAreas).ToString(_culture) },
+                        { Helper.NameOf(() => MinProcessWorkingSetMb), MinProcessWorkingSetMb.ToString(_culture) },
+                        { Helper.NameOf(() => OptimizationKey), ((int)OptimizationKey).ToString(_culture) },
+                        { Helper.NameOf(() => OptimizationModifiers), ((int)OptimizationModifiers).ToString(_culture) },
+                        { Helper.NameOf(() => PauseInFullscreen), PauseInFullscreen.ToString(_culture) },
+                        { Helper.NameOf(() => PositionLeft), PositionLeft.ToString(_culture) },
+                        { Helper.NameOf(() => PositionTop), PositionTop.ToString(_culture) },
+                        { Helper.NameOf(() => ProtectForegroundProcess), ProtectForegroundProcess.ToString(_culture) },
+                        { Helper.NameOf(() => RunOnPriority), ((int)RunOnPriority).ToString(_culture) },
+                        { Helper.NameOf(() => RunOnStartup), RunOnStartup.ToString(_culture) },
+                        { Helper.NameOf(() => ShowOptimizationNotifications), ShowOptimizationNotifications.ToString(_culture) },
+                        { Helper.NameOf(() => ShowVirtualMemory), ShowVirtualMemory.ToString(_culture) },
+                        { Helper.NameOf(() => StartMinimized), StartMinimized.ToString(_culture) },
+                        { Helper.NameOf(() => TrayIconBackgroundColor), TrayIconBackgroundColor.GetHex(true) },
+                        { Helper.NameOf(() => TrayIconDangerColor), TrayIconDangerColor.GetHex(true) },
+                        { Helper.NameOf(() => TrayIconDangerLevel), TrayIconDangerLevel.ToString(_culture) },
+                        { Helper.NameOf(() => TrayIconFontSize), TrayIconFontSize.ToString(_culture) },
+                        { Helper.NameOf(() => TrayIconOptimizeOnMiddleMouseClick), TrayIconOptimizeOnMiddleMouseClick.ToString(_culture) },
+                        { Helper.NameOf(() => TrayIconOptimizingColor), TrayIconOptimizingColor.GetHex(true) },
+                        { Helper.NameOf(() => TrayIconShowMemoryUsage), TrayIconShowMemoryUsage.ToString(_culture) },
+                        { Helper.NameOf(() => TrayIconTextColor), TrayIconTextColor.GetHex(true) },
+                        { Helper.NameOf(() => TrayIconUseTransparentBackground), TrayIconUseTransparentBackground.ToString(_culture) },
+                        { Helper.NameOf(() => TrayIconWarningColor), TrayIconWarningColor.GetHex(true) },
+                        { Helper.NameOf(() => TrayIconWarningLevel), TrayIconWarningLevel.ToString(_culture) },
+                        { Helper.NameOf(() => UseHotkey), UseHotkey.ToString(_culture) }
+                    };
+
+                    PortableConfig.Save(portable);
+                    return;
+                }
+
                 // Process Exclusion List
                 Registry.LocalMachine.DeleteSubKey(Constants.App.Registry.Key.ProcessExclusionList, false);
 
@@ -325,6 +468,7 @@ namespace WinMemoryCleaner
                         key.SetValue(Helper.NameOf(() => TrayIconBackgroundColor), TrayIconBackgroundColor.GetHex(true));
                         key.SetValue(Helper.NameOf(() => TrayIconDangerColor), TrayIconDangerColor.GetHex(true));
                         key.SetValue(Helper.NameOf(() => TrayIconDangerLevel), TrayIconDangerLevel);
+                        key.SetValue(Helper.NameOf(() => TrayIconFontSize), TrayIconFontSize);
                         key.SetValue(Helper.NameOf(() => TrayIconOptimizeOnMiddleMouseClick), TrayIconOptimizeOnMiddleMouseClick ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => TrayIconOptimizingColor), TrayIconOptimizingColor.GetHex(true));
                         key.SetValue(Helper.NameOf(() => TrayIconShowMemoryUsage), TrayIconShowMemoryUsage ? 1 : 0);

@@ -39,6 +39,17 @@ namespace WinMemoryCleaner
                 public const string Uninstall = "Uninstall";
             }
 
+            public static class EventId
+            {
+                public const int Debug = 100;
+                public const int General = 1000;
+                public const int MemoryOptimized = 1001;
+                public const int AutoOptimizationTriggered = 1002;
+                public const int Warning = 2000;
+                public const int Error = 3000;
+                public const int OptimizationError = 3001;
+            }
+
             public static class Registry
             {
                 public static class Key

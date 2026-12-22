@@ -620,6 +620,25 @@
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
                             </StackPanel>
+                            <StackPanel IsEnabled="{Binding TrayIconShowMemoryUsage}"
+                                        Margin="0, 5, 0, 0"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Path=(local:Localizer.String).TrayIconFontSize}"
+                                           VerticalAlignment="Center" />
+                                <Slider IsSnapToTickEnabled="True"
+                                        Margin="5, 0, 0, 0"
+                                        Maximum="20"
+                                        Minimum="8"
+                                        Name="TrayIconFontSizeSlider"
+                                        TickFrequency="1"
+                                        Value="{Binding TrayIconFontSize}"
+                                        VerticalAlignment="Center"
+                                        Width="80" />
+                                <TextBlock Margin="4, 0, 0, 0"
+                                           Text="{Binding TrayIconFontSize, Converter={StaticResource StringFormatConverter}, ConverterParameter={}{0:0}}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
                         </StackPanel>
                     </GroupBox>
                     <!-- Process Exclusion List -->
@@ -790,6 +809,17 @@
                                         VerticalAlignment="Center" />
                             </StackPanel>
                             <StackPanel Grid.Row="3">
+                                <TextBlock Text="{Binding AutoStandbyFreeMemoryThresholdDescription}" />
+                                <Slider IsSnapToTickEnabled="True"
+                                        Margin="0, 10, 0, 9"
+                                        Maximum="8192"
+                                        Minimum="0"
+                                        Name="AutoStandbyFreeMemoryThresholdSlider"
+                                        TickFrequency="256"
+                                        Value="{Binding AutoStandbyFreeMemoryThresholdMb}"
+                                        VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="4">
                                 <TextBlock Text="{Binding MinProcessMemoryDescription}" />
                                 <Slider IsSnapToTickEnabled="True"
                                         Margin="0, 10, 0, 0"
@@ -822,22 +852,36 @@
                           KeyboardNavigation.TabNavigation="None"
                           Margin="0, 5, 0, 0">
                     <GroupBox.Header>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Viewbox Height="14"
-                                     Margin="0,0,6,0"
-                                     VerticalAlignment="Center"
-                                     Width="14">
-                                <Path Data="M6,6 H18 V18 H6 Z M6,9 H2 M6,12 H2 M6,15 H2 M18,9 H22 M18,12 H22 M18,15 H22 M9,6 V2 M12,6 V2 M15,6 V2 M9,18 V22 M12,18 V22 M15,18 V22"
-                                      Stretch="Uniform"
-                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=GroupBox}}"
-                                      StrokeThickness="1.5" />
-                            </Viewbox>
-                            <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=GroupBox}}"
-                                       Margin="0"
-                                       Text="{Binding PhysicalMemoryHeader}"
-                                       Typography.Capitals="AllSmallCaps"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Height="14"
+                                         Margin="0,0,6,0"
+                                         VerticalAlignment="Center"
+                                         Width="14">
+                                    <Path Data="M6,6 H18 V18 H6 Z M6,9 H2 M6,12 H2 M6,15 H2 M18,9 H22 M18,12 H22 M18,15 H22 M9,6 V2 M12,6 V2 M15,6 V2 M9,18 V22 M12,18 V22 M15,18 V22"
+                                          Stretch="Uniform"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=GroupBox}}"
+                                          StrokeThickness="1.5" />
+                                </Viewbox>
+                                <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=GroupBox}}"
+                                           Margin="0"
+                                           Text="{Binding PhysicalMemoryHeader}"
+                                           Typography.Capitals="AllSmallCaps"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <ToggleButton Content="{Binding Path=(local:Localizer.String).TopProcesses}"
+                                          Cursor="Hand"
+                                          FontSize="10"
+                                          Grid.Column="1"
+                                          IsChecked="{Binding ShowTopProcesses}"
+                                          Margin="10, 0, 0, 0"
+                                          Padding="6, 1, 6, 1"
+                                          VerticalAlignment="Center" />
+                        </Grid>
                     </GroupBox.Header>
                     <Grid VerticalAlignment="Center">
                         <Grid.ColumnDefinitions>
@@ -848,6 +892,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
@@ -950,6 +995,58 @@
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding MemoryBreakdownToolTip}"
                                    Visibility="{Binding HasMemoryBreakdown, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}" />
+                        <Border BorderBrush="{DynamicResource PrimaryBorder}"
+                                BorderThickness="0,1,0,0"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="5"
+                                Grid.Row="3"
+                                Margin="0, 6, 0, 0"
+                                Padding="0, 6, 0, 0"
+                                Visibility="{Binding ShowTopProcesses, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
+                            <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding TopProcesses}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0, 1, 4, 2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock FontSize="11"
+                                                           Grid.Column="0"
+                                                           Text="{Binding Name}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock FontSize="11"
+                                                           Foreground="{DynamicResource SecondaryDisabled}"
+                                                           Grid.Column="1"
+                                                           Margin="8, 0, 6, 0"
+                                                           Text="{Binding WorkingSetText}"
+                                                           VerticalAlignment="Center" />
+                                                <Button Command="{Binding MainViewModel.TrimProcessCommand, Source={StaticResource ViewModelLocator}}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="{Binding Path=(local:Localizer.String).Trim}"
+                                                        FontSize="10"
+                                                        Grid.Column="2"
+                                                        Margin="2, 0, 2, 0"
+                                                        Padding="5, 0, 5, 1"
+                                                        VerticalAlignment="Center" />
+                                                <Button Command="{Binding MainViewModel.ExcludeProcessCommand, Source={StaticResource ViewModelLocator}}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="{Binding Path=(local:Localizer.String).Exclude}"
+                                                        FontSize="10"
+                                                        Grid.Column="3"
+                                                        Margin="2, 0, 0, 0"
+                                                        Padding="5, 0, 5, 1"
+                                                        VerticalAlignment="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
                     </Grid>
                 </GroupBox>
                 <GroupBox Grid.Column="0"

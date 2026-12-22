@@ -1,0 +1,185 @@
+name: Fork Build and Signed Release
+
+on:
+  push:
+    tags:
+      - '*-santhu.*'
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. 3.0.9-santhu.1)'
+        required: true
+        default: '3.0.9-santhu.1'
+
+permissions:
+  contents: write
+
+jobs:
+  build-sign-release:
+    name: Build, Sign and Publish Release
+    runs-on: windows-latest
+    if: github.repository != 'IgorMundstein/WinMemoryCleaner'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            nuget-
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Validate workflows and localization
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File .github/scripts/validate-repo.ps1
+          pwsh -NoProfile -ExecutionPolicy Bypass -File .github/scripts/validate-localization.ps1
+
+      - name: Restore, Build, and Run Unit Tests (Release)
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File .github/scripts/invoke-build-and-test.ps1 -Configuration Release
+
+      - name: Determine release tag
+        id: meta
+        shell: pwsh
+        run: |
+          if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
+            $tag = '${{ github.event.inputs.tag }}'
+          } else {
+            $tag = '${{ github.ref_name }}'
+          }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Host "Release tag: $tag"
+
+      - name: Sign WinMemoryCleaner.exe (Authenticode SHA-256 + Timestamp)
+        id: sign
+        shell: pwsh
+        env:
+          CODESIGN_PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+          CODESIGN_PASSWORD: ${{ secrets.CODESIGN_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path release_artifacts | Out-Null
+          $exePath = Resolve-Path 'src\bin\Release\WinMemoryCleaner.exe'
+          $outExe = Join-Path (Resolve-Path 'release_artifacts').Path 'WinMemoryCleaner.exe'
+          Copy-Item -LiteralPath $exePath -Destination $outExe -Force
+
+          $signtool = Get-ChildItem -Path 'C:\Program Files (x86)\Windows Kits\10\bin' -Filter 'signtool.exe' -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) {
+            throw 'signtool.exe not found on runner.'
+          }
+
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
+          $signingMode = 'self-signed'
+          $tempCert = $null
+
+          if (-not [string]::IsNullOrWhiteSpace($env:CODESIGN_PFX_BASE64)) {
+            Write-Host 'Using repository CODESIGN_PFX_BASE64 certificate.'
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:CODESIGN_PFX_BASE64))
+            $pfxPassword = $env:CODESIGN_PASSWORD
+            $signingMode = 'ca-signed'
+          } else {
+            Write-Host 'No CODESIGN_PFX_BASE64 secret found. Generating self-signed Authenticode certificate.'
+            $pfxPassword = [Guid]::NewGuid().ToString('N')
+            $securePass = ConvertTo-SecureString -String $pfxPassword -Force -AsPlainText
+            $tempCert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=WinMemoryCleaner Fork (Santhu195)' -CertStoreLocation 'Cert:\CurrentUser\My' -NotAfter (Get-Date).AddYears(3) -HashAlgorithm SHA256 -KeyExportPolicy Exportable -KeyLength 3072
+            Export-PfxCertificate -Cert $tempCert -FilePath $pfxPath -Password $securePass | Out-Null
+            $cerOut = Join-Path (Resolve-Path 'release_artifacts').Path 'WinMemoryCleaner-Fork-Public.cer'
+            Export-Certificate -Cert $tempCert -FilePath $cerOut | Out-Null
+          }
+
+          & $signtool sign /f $pfxPath /p $pfxPassword /fd SHA256 /tr 'http://timestamp.digicert.com' /td SHA256 /d 'Windows Memory Cleaner (Santhu195 Fork)' $outExe
+          if ($LASTEXITCODE -ne 0) {
+            throw "signtool failed with exit code $LASTEXITCODE"
+          }
+
+          if (Test-Path -LiteralPath $pfxPath) {
+            Remove-Item -LiteralPath $pfxPath -Force
+          }
+          if ($null -ne $tempCert) {
+            Remove-Item -LiteralPath $tempCert.PSPath -Force -ErrorAction SilentlyContinue
+          }
+
+          $sig = Get-AuthenticodeSignature -FilePath $outExe
+          Write-Host "Signature Status: $($sig.Status)"
+          Write-Host "Signer Subject: $($sig.SignerCertificate.Subject)"
+          Write-Host "Signer Thumbprint: $($sig.SignerCertificate.Thumbprint)"
+          Write-Host "Timestamp: $($sig.TimeStamperCertificate.Subject)"
+          if (-not $sig.SignerCertificate) {
+            throw 'Signed executable has no SignerCertificate.'
+          }
+
+          "mode=$signingMode" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "thumbprint=$($sig.SignerCertificate.Thumbprint)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Package ZIP and SHA-256 checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zipItems = @('release_artifacts/WinMemoryCleaner.exe', 'README.md', 'CHANGELOG.md')
+          if (Test-Path -LiteralPath 'release_artifacts/WinMemoryCleaner-Fork-Public.cer') {
+            $zipItems += 'release_artifacts/WinMemoryCleaner-Fork-Public.cer'
+          }
+          Compress-Archive -Path $zipItems -DestinationPath 'release_artifacts/WinMemoryCleaner.zip' -Force
+          $files = 'WinMemoryCleaner.exe,WinMemoryCleaner.zip'
+          if (Test-Path -LiteralPath 'release_artifacts/WinMemoryCleaner-Fork-Public.cer') {
+            $files += ',WinMemoryCleaner-Fork-Public.cer'
+          }
+          pwsh -NoProfile -ExecutionPolicy Bypass -File .github/scripts/write-checksums.ps1 -Directory release_artifacts -Files $files
+          pwsh -NoProfile -ExecutionPolicy Bypass -File .github/scripts/write-checksums.ps1 -Directory release_artifacts -Verify
+
+      - name: Build release notes
+        shell: pwsh
+        run: |
+          $tag = '${{ steps.meta.outputs.tag }}'
+          $mode = '${{ steps.sign.outputs.mode }}'
+          $thumb = '${{ steps.sign.outputs.thumbprint }}'
+          $signLine = if ($mode -eq 'ca-signed') {
+            "Authenticode signed with repository code-signing certificate (SHA-256 + DigiCert timestamp, thumbprint ``$thumb``)."
+          } else {
+            "Authenticode **self-signed** (SHA-256 + DigiCert RFC3161 timestamp, thumbprint ``$thumb``). Public certificate included as ``WinMemoryCleaner-Fork-Public.cer`` (no private key included). Because it is self-signed, Windows SmartScreen will show an unknown publisher warning unless you import the public cert into Trusted Root / Trusted Publishers or configure a CA-issued ``CODESIGN_PFX_BASE64`` secret."
+          }
+
+          $notes = @(
+            "## Windows Memory Cleaner Fork — $tag"
+            ""
+            "### Code Signing"
+            $signLine
+            "Assembly is also strong-name signed with ``WinMemoryCleaner.snk``."
+            ""
+            "### Highlights (on top of upstream ``develop`` 3.0.9-beta.2)"
+            "- Ported **PR #207** (``AutoOptimizationPolicy``) shared across GUI & Windows Service"
+            "- Completed **PR #206** (``OptimizationTiming`` including final ``ReleaseMemory`` stage)"
+            "- Completed **PR #195** leftovers (replaced remaining boxed ``GCHandle.Alloc`` calls, cached brushes, bit counting)"
+            "- **ISLC features:** Dual-condition Standby List auto-trigger (both Standby MB & Free MB sliders) + fullscreen/game-mode auto-pause"
+            "- **SmartTrim features:** Protect foreground process + minimum process working-set MB threshold"
+            "- **RAMMap-style diagnostics:** Live Standby / Modified / Zeroed / Kernel Paged / Non-Paged breakdown with detailed Commit/Priority tooltip"
+            "- **Top Processes drawer:** Collapsible top-10 RAM consumers list with one-click **Trim** and **Exclude**"
+            "- **UX & Ops:** ``.exe`` browser exclusion picker, honest signed-delta last optimization status, tray icon font size slider, structured Event Viewer Event IDs, and side-by-side portable config mode (``WinMemoryCleaner.portable`` / ``WinMemoryCleaner.config.json``)"
+            "- **Fork safety:** Auto-update disabled by default and repo URLs pointed to ``Santhu195/WinMemoryCleaner``"
+            "- Fixed ``MB`` capitalization on threshold labels & early startup crash logging (``%TEMP%\\WinMemoryCleaner-crash.log``)"
+          ) -join "`n"
+          Set-Content -Path 'release-notes.md' -Value $notes -Encoding UTF8
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.tag }}
+          body_path: release-notes.md
+          prerelease: true
+          draft: false
+          files: |
+            release_artifacts/*

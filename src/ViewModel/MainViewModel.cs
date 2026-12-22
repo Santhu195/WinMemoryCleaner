@@ -40,6 +40,8 @@ namespace WinMemoryCleaner
         private byte _optimizationProgressTotal = byte.MaxValue;
         private byte _optimizationProgressValue = byte.MinValue;
         private string _selectedProcess;
+        private bool _showTopProcesses;
+        private ObservableCollection<ProcessMemoryInfo> _topProcesses = new ObservableCollection<ProcessMemoryInfo>();
         private ObservableCollection<ObservableItem<bool>> _trayIconItems;
 
         public MainViewModel(IHotkeyService hotKeyService, IMemoryService memoryService, INotificationService notificationService, IOperatingSystem operatingSystemService)
@@ -51,9 +53,12 @@ namespace WinMemoryCleaner
             // Commands
             AddProcessToExclusionListCommand = new RelayCommand<string>(AddProcessToExclusionList, () => CanAddProcessToExclusionList);
             BrowseProcessExclusionCommand = new RelayCommand(BrowseProcessExclusion);
+            ExcludeProcessCommand = new RelayCommand<ProcessMemoryInfo>(ExcludeProcess);
             OptimizeCommand = new RelayCommand(() => OptimizeAsync(Enums.Memory.Optimization.Reason.Manual), () => CanOptimize);
+            RefreshTopProcessesCommand = new RelayCommand(RefreshTopProcesses);
             RemoveProcessFromExclusionListCommand = new RelayCommand<string>(RemoveProcessFromExclusionList);
             ResetSettingsToDefaultConfigurationCommand = new RelayCommand(ResetSettingsToDefaultConfiguration);
+            TrimProcessCommand = new RelayCommand<ProcessMemoryInfo>(TrimProcess);
 
             // Properties
             FontSize = Settings.FontSize;
@@ -173,6 +178,33 @@ namespace WinMemoryCleaner
         public string AutoOptimizationMemoryUsageWarning
         {
             get { return string.Format(Localizer.Culture, Localizer.String.AutoOptimizationInterval, Constants.App.AutoOptimizationMemoryUsageInterval); }
+        }
+
+        public int AutoStandbyFreeMemoryThresholdMb
+        {
+            get { return Settings.AutoStandbyFreeMemoryThresholdMb; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.AutoStandbyFreeMemoryThresholdMb = value;
+                    Settings.Save();
+
+                    RaisePropertyChanged();
+                    RaisePropertyChanged(() => AutoStandbyFreeMemoryThresholdDescription);
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        public string AutoStandbyFreeMemoryThresholdDescription
+        {
+            get { return string.Format(Localizer.Culture, Localizer.String.StandbyFreeMemoryThreshold, AutoStandbyFreeMemoryThresholdMb); }
         }
 
         public int AutoStandbyListThresholdMb
@@ -1156,6 +1188,54 @@ namespace WinMemoryCleaner
             }
         }
 
+        public bool ShowTopProcesses
+        {
+            get { return _showTopProcesses; }
+            set
+            {
+                _showTopProcesses = value;
+                RaisePropertyChanged();
+
+                if (value)
+                {
+                    RefreshTopProcesses();
+                }
+            }
+        }
+
+        public ObservableCollection<ProcessMemoryInfo> TopProcesses
+        {
+            get { return _topProcesses; }
+            private set
+            {
+                _topProcesses = value;
+                RaisePropertyChanged();
+            }
+        }
+
+        public double TrayIconFontSize
+        {
+            get { return Settings.TrayIconFontSize; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.TrayIconFontSize = value;
+                    Settings.Save();
+
+                    NotificationService.Update(Computer.Memory, IsOptimizationRunning);
+
+                    RaisePropertyChanged();
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
         public byte TrayIconDangerLevel
         {
             get { return Settings.TrayIconDangerLevel; }
@@ -1471,11 +1551,17 @@ namespace WinMemoryCleaner
 
         public ICommand BrowseProcessExclusionCommand { get; private set; }
 
+        public ICommand ExcludeProcessCommand { get; private set; }
+
         public ICommand OptimizeCommand { get; private set; }
+
+        public ICommand RefreshTopProcessesCommand { get; private set; }
 
         public ICommand RemoveProcessFromExclusionListCommand { get; private set; }
 
         public ICommand ResetSettingsToDefaultConfigurationCommand { get; private set; }
+
+        public ICommand TrimProcessCommand { get; private set; }
 
         public event Action OnAddProcessToExclusionListCommandCompleted;
 
@@ -1486,6 +1572,94 @@ namespace WinMemoryCleaner
         public event Action OnRemoveProcessFromExclusionListCommandCompleted;
 
         public event Action OnResetSettingsCompleted;
+
+        private void ExcludeProcess(ProcessMemoryInfo info)
+        {
+            if (info == null || string.IsNullOrWhiteSpace(info.Name))
+            {
+                return;
+            }
+
+            AddProcessToExclusionList(info.Name.ToLower(Localizer.Culture));
+        }
+
+        private void RefreshTopProcesses()
+        {
+            try
+            {
+                var list = new List<ProcessMemoryInfo>();
+
+                foreach (var process in Process.GetProcesses())
+                {
+                    if (process == null)
+                    {
+                        continue;
+                    }
+
+                    using (process)
+                    {
+                        try
+                        {
+                            if (process.Id <= 4)
+                            {
+                                continue;
+                            }
+
+                            var name = process.ProcessName;
+
+                            if (string.IsNullOrWhiteSpace(name))
+                            {
+                                continue;
+                            }
+
+                            list.Add(new ProcessMemoryInfo
+                            {
+                                ProcessId = process.Id,
+                                Name = name,
+                                WorkingSetBytes = process.WorkingSet64
+                            });
+                        }
+                        catch
+                        {
+                        }
+                    }
+                }
+
+                var top = new ObservableCollection<ProcessMemoryInfo>(
+                    list.OrderByDescending(p => p.WorkingSetBytes).Take(10));
+
+                if (WpfApplication.Current != null && WpfApplication.Current.Dispatcher != null && !WpfApplication.Current.Dispatcher.CheckAccess())
+                {
+                    WpfApplication.Current.Dispatcher.BeginInvoke((Action)(() => TopProcesses = top));
+                }
+                else
+                {
+                    TopProcesses = top;
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+            }
+        }
+
+        private void TrimProcess(ProcessMemoryInfo info)
+        {
+            if (info == null || info.ProcessId <= 0)
+            {
+                return;
+            }
+
+            try
+            {
+                _memoryService.TrimProcessWorkingSet(info.ProcessId);
+                RefreshTopProcesses();
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+            }
+        }
 
         private void BrowseProcessExclusion()
         {
@@ -1694,6 +1868,11 @@ namespace WinMemoryCleaner
                         RaisePropertyChanged(() => MemoryBreakdownText);
                         RaisePropertyChanged(() => MemoryBreakdownToolTip);
                         RaisePropertyChanged(() => VirtualMemoryHeader);
+
+                        if (ShowTopProcesses)
+                        {
+                            RefreshTopProcesses();
+                        }
 
                         NotificationService.Update(Computer.Memory, IsOptimizationRunning);
                     }
