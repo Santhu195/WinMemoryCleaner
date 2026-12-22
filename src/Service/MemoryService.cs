@@ -207,8 +207,7 @@ namespace WinMemoryCleaner
                 }
 
                 int processId;
-                NativeMethods.GetWindowThreadProcessId(hWnd, out processId);
-                return processId;
+                return NativeMethods.GetWindowThreadProcessId(hWnd, out processId) != 0 ? processId : 0;
             }
             catch
             {
