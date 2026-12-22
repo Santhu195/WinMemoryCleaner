@@ -12,6 +12,7 @@ namespace WinMemoryCleaner
         public static class App
         {
             public const int AutoOptimizationMemoryUsageInterval = 5; // Minute
+            public const int AutoStandbyListCooldownMinutes = 1; // Minute
             public const int AutoUpdateInterval = 24; // Hour
             public const string EmbeddedResourcePath = "WinMemoryCleaner.Resources.";
             public const string EmbeddedResourcePathExtension = ".json";
@@ -133,6 +134,13 @@ namespace WinMemoryCleaner
             public static class Protocol
             {
                 public const SecurityProtocolType Tls12 = (SecurityProtocolType)3072; // 0xC00 - TLS 1.2
+            }
+
+            public static class QueryUserNotificationState
+            {
+                public const int Busy = 2; // QUNS_BUSY
+                public const int RunningD3DFullScreen = 3; // QUNS_RUNNING_D3D_FULL_SCREEN
+                public const int PresentationMode = 4; // QUNS_PRESENTATION_MODE
             }
 
             public static class ShowWindow

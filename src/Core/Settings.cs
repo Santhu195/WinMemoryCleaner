@@ -28,6 +28,10 @@ namespace WinMemoryCleaner
 
         public static int AutoOptimizationMemoryUsage { get; set; }
 
+        public static int AutoStandbyFreeMemoryThresholdMb { get; set; }
+
+        public static int AutoStandbyListThresholdMb { get; set; }
+
         public static bool AutoUpdate { get; set; }
 
         public static bool CloseAfterOptimization { get; set; }
@@ -44,15 +48,21 @@ namespace WinMemoryCleaner
 
         public static Enums.Memory.Areas MemoryAreas { get; set; }
 
+        public static int MinProcessWorkingSetMb { get; set; }
+
         public static Key OptimizationKey { get; set; }
 
         public static ModifierKeys OptimizationModifiers { get; set; }
+
+        public static bool PauseInFullscreen { get; set; }
 
         public static double PositionLeft { get; set; }
 
         public static double PositionTop { get; set; }
 
         public static SortedSet<string> ProcessExclusionList { get; private set; }
+
+        public static bool ProtectForegroundProcess { get; set; }
 
         public static Enums.Priority RunOnPriority { get; set; }
 
@@ -92,6 +102,8 @@ namespace WinMemoryCleaner
             AlwaysOnTop = false;
             AutoOptimizationInterval = 0;
             AutoOptimizationMemoryUsage = 0;
+            AutoStandbyFreeMemoryThresholdMb = 1024;
+            AutoStandbyListThresholdMb = 0;
             AutoUpdate = false;
             CloseAfterOptimization = false;
             CloseToTheNotificationArea = false;
@@ -100,11 +112,14 @@ namespace WinMemoryCleaner
             FontSize = 14;
             Language = Constants.Win.Locale.Name.English;
             MemoryAreas = Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.StandbyListLowPriority | Enums.Memory.Areas.SystemFileCache | Enums.Memory.Areas.WorkingSet;
+            MinProcessWorkingSetMb = 0;
             OptimizationKey = Key.M;
             OptimizationModifiers = ModifierKeys.Control | ModifierKeys.Shift;
+            PauseInFullscreen = true;
             PositionLeft = double.NaN;
             PositionTop = double.NaN;
             ProcessExclusionList = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            ProtectForegroundProcess = true;
             RunOnPriority = Enums.Priority.Low;
             RunOnStartup = false;
             ShowOptimizationNotifications = true;
@@ -150,6 +165,8 @@ namespace WinMemoryCleaner
                         AlwaysOnTop = Convert.ToBoolean(key.GetValue(Helper.NameOf(() => AlwaysOnTop), AlwaysOnTop), _culture);
                         AutoOptimizationInterval = Convert.ToInt32(key.GetValue(Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval), _culture);
                         AutoOptimizationMemoryUsage = Convert.ToInt32(key.GetValue(Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage), _culture);
+                        AutoStandbyFreeMemoryThresholdMb = Convert.ToInt32(key.GetValue(Helper.NameOf(() => AutoStandbyFreeMemoryThresholdMb), AutoStandbyFreeMemoryThresholdMb), _culture);
+                        AutoStandbyListThresholdMb = Convert.ToInt32(key.GetValue(Helper.NameOf(() => AutoStandbyListThresholdMb), AutoStandbyListThresholdMb), _culture);
                         AutoUpdate = Convert.ToBoolean(key.GetValue(Helper.NameOf(() => AutoUpdate), AutoUpdate), _culture);
                         CloseAfterOptimization = Convert.ToBoolean(key.GetValue(Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization), _culture);
                         CloseToTheNotificationArea = Convert.ToBoolean(key.GetValue(Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea), _culture);
@@ -184,8 +201,11 @@ namespace WinMemoryCleaner
                             OptimizationModifiers = optimizationModifiers;
                         }
 
+                        MinProcessWorkingSetMb = Convert.ToInt32(key.GetValue(Helper.NameOf(() => MinProcessWorkingSetMb), MinProcessWorkingSetMb), _culture);
+                        PauseInFullscreen = Convert.ToBoolean(key.GetValue(Helper.NameOf(() => PauseInFullscreen), PauseInFullscreen), _culture);
                         PositionLeft = Convert.ToDouble(key.GetValue(Helper.NameOf(() => PositionLeft), PositionLeft), _culture);
                         PositionTop = Convert.ToDouble(key.GetValue(Helper.NameOf(() => PositionTop), PositionTop), _culture);
+                        ProtectForegroundProcess = Convert.ToBoolean(key.GetValue(Helper.NameOf(() => ProtectForegroundProcess), ProtectForegroundProcess), _culture);
 
                         Enums.Priority runOnPriority;
 
@@ -280,6 +300,8 @@ namespace WinMemoryCleaner
                         key.SetValue(Helper.NameOf(() => AlwaysOnTop), AlwaysOnTop ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval);
                         key.SetValue(Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage);
+                        key.SetValue(Helper.NameOf(() => AutoStandbyFreeMemoryThresholdMb), AutoStandbyFreeMemoryThresholdMb);
+                        key.SetValue(Helper.NameOf(() => AutoStandbyListThresholdMb), AutoStandbyListThresholdMb);
                         key.SetValue(Helper.NameOf(() => AutoUpdate), AutoUpdate ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea ? 1 : 0);
@@ -288,10 +310,13 @@ namespace WinMemoryCleaner
                         key.SetValue(Helper.NameOf(() => FontSize), FontSize);
                         key.SetValue(Helper.NameOf(() => Language), Language);
                         key.SetValue(Helper.NameOf(() => MemoryAreas), (int)MemoryAreas);
+                        key.SetValue(Helper.NameOf(() => MinProcessWorkingSetMb), MinProcessWorkingSetMb);
                         key.SetValue(Helper.NameOf(() => OptimizationKey), (int)OptimizationKey);
                         key.SetValue(Helper.NameOf(() => OptimizationModifiers), (int)OptimizationModifiers);
+                        key.SetValue(Helper.NameOf(() => PauseInFullscreen), PauseInFullscreen ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => PositionLeft), PositionLeft);
                         key.SetValue(Helper.NameOf(() => PositionTop), PositionTop);
+                        key.SetValue(Helper.NameOf(() => ProtectForegroundProcess), ProtectForegroundProcess ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => RunOnPriority), (int)RunOnPriority);
                         key.SetValue(Helper.NameOf(() => RunOnStartup), RunOnStartup ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => ShowOptimizationNotifications), ShowOptimizationNotifications ? 1 : 0);

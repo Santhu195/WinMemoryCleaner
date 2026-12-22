@@ -45,6 +45,7 @@ namespace WinMemoryCleaner
                     else
                     {
                         _memory = new Memory(memoryStatusEx);
+                        PopulateMemoryListStats(_memory);
                     }
                 }
                 catch (Exception e)
@@ -72,7 +73,17 @@ namespace WinMemoryCleaner
 
         protected virtual int QuerySystemMemoryListInformation(out long modifiedNoWritePages)
         {
-            modifiedNoWritePages = 0;
+            Structs.Win.SystemMemoryListInformation info;
+            var result = QuerySystemMemoryListInformationDetails(out info);
+            modifiedNoWritePages = result == Constants.Win.SystemErrorCode.ErrorSuccess
+                ? info.ModifiedNoWritePageCount.ToInt64()
+                : 0;
+            return result;
+        }
+
+        private static int QuerySystemMemoryListInformationDetails(out Structs.Win.SystemMemoryListInformation info)
+        {
+            info = default(Structs.Win.SystemMemoryListInformation);
             var bufferSize = Marshal.SizeOf(typeof(Structs.Win.SystemMemoryListInformation));
             var buffer = Marshal.AllocHGlobal(bufferSize);
 
@@ -83,8 +94,7 @@ namespace WinMemoryCleaner
 
                 if (result == Constants.Win.SystemErrorCode.ErrorSuccess)
                 {
-                    var info = (Structs.Win.SystemMemoryListInformation)Marshal.PtrToStructure(buffer, typeof(Structs.Win.SystemMemoryListInformation));
-                    modifiedNoWritePages = info.ModifiedNoWritePageCount.ToInt64();
+                    info = (Structs.Win.SystemMemoryListInformation)Marshal.PtrToStructure(buffer, typeof(Structs.Win.SystemMemoryListInformation));
                 }
 
                 return result;
@@ -92,6 +102,138 @@ namespace WinMemoryCleaner
             finally
             {
                 Marshal.FreeHGlobal(buffer);
+            }
+        }
+
+        private static void PopulateMemoryListStats(Memory memory)
+        {
+            if (memory == null)
+            {
+                return;
+            }
+
+            var stats = new MemoryListStats();
+            long pageSize = Environment.SystemPageSize;
+
+            try
+            {
+                Structs.Win.SystemMemoryListInformation info;
+
+                if (QuerySystemMemoryListInformationDetails(out info) == Constants.Win.SystemErrorCode.ErrorSuccess)
+                {
+                    stats.ZeroedBytes = info.ZeroPageCount.ToInt64() * pageSize;
+                    stats.FreePageBytes = info.FreePageCount.ToInt64() * pageSize;
+                    stats.ModifiedBytes = info.ModifiedPageCount.ToInt64() * pageSize;
+                    stats.ModifiedNoWriteBytes = info.ModifiedNoWritePageCount.ToInt64() * pageSize;
+
+                    if (info.PageCountByPriority != null && info.PageCountByPriority.Length > 0)
+                    {
+                        stats.StandbyLowPriorityBytes = info.PageCountByPriority[0].ToInt64() * pageSize;
+
+                        long totalStandbyPages = 0;
+
+                        for (var i = 0; i < info.PageCountByPriority.Length; i++)
+                        {
+                            totalStandbyPages += info.PageCountByPriority[i].ToInt64();
+                        }
+
+                        stats.StandbyListBytes = totalStandbyPages * pageSize;
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                Structs.Win.PerformanceInformation perfInfo;
+                perfInfo.Cb = Marshal.SizeOf(typeof(Structs.Win.PerformanceInformation));
+
+                if (NativeMethods.GetPerformanceInfo(out perfInfo, (uint)perfInfo.Cb))
+                {
+                    var perfPageSize = perfInfo.PageSize.ToInt64();
+
+                    if (perfPageSize <= 0)
+                    {
+                        perfPageSize = pageSize;
+                    }
+
+                    stats.CommitTotalBytes = perfInfo.CommitTotal.ToInt64() * perfPageSize;
+                    stats.CommitLimitBytes = perfInfo.CommitLimit.ToInt64() * perfPageSize;
+                    stats.KernelPagedBytes = perfInfo.KernelPaged.ToInt64() * perfPageSize;
+                    stats.KernelNonPagedBytes = perfInfo.KernelNonpaged.ToInt64() * perfPageSize;
+                }
+            }
+            catch
+            {
+            }
+
+            memory.ListStats = stats;
+        }
+
+        protected virtual int QueryUserNotificationState()
+        {
+            int state;
+            var hr = NativeMethods.SHQueryUserNotificationState(out state);
+            return hr == 0 ? state : 0;
+        }
+
+        public bool IsFullScreenAppRunning()
+        {
+            try
+            {
+                var state = QueryUserNotificationState();
+
+                return state == Constants.Win.QueryUserNotificationState.RunningD3DFullScreen
+                    || state == Constants.Win.QueryUserNotificationState.PresentationMode
+                    || state == Constants.Win.QueryUserNotificationState.Busy;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        protected virtual int GetForegroundProcessId()
+        {
+            try
+            {
+                var hWnd = NativeMethods.GetForegroundWindow();
+
+                if (hWnd == IntPtr.Zero)
+                {
+                    return 0;
+                }
+
+                int processId;
+                NativeMethods.GetWindowThreadProcessId(hWnd, out processId);
+                return processId;
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
+        public bool TrimProcessWorkingSet(int processId)
+        {
+            if (processId <= 0)
+            {
+                return false;
+            }
+
+            try
+            {
+                using (var process = Process.GetProcessById(processId))
+                {
+                    int lastError;
+                    return EmptyProcessWorkingSet(process.Handle, out lastError);
+                }
+            }
+            catch
+            {
+                return false;
             }
         }
 
@@ -757,13 +899,15 @@ namespace WinMemoryCleaner
 
             var errors = new StringBuilder();
 
-            if (Settings.ProcessExclusionList.Any())
+            if (Settings.ProcessExclusionList.Any() || Settings.ProtectForegroundProcess || Settings.MinProcessWorkingSetMb > 0)
             {
                 if (!SetIncreasePrivilege(Constants.Win.Privilege.SeDebugName))
                 {
                     throw new InvalidOperationException(string.Format(Localizer.Culture, Localizer.String.ErrorAdminPrivilegeRequired, Constants.Win.Privilege.SeDebugName));
                 }
 
+                var foregroundPid = Settings.ProtectForegroundProcess ? GetForegroundProcessId() : 0;
+                var minWorkingSetBytes = Settings.MinProcessWorkingSetMb > 0 ? (long)Settings.MinProcessWorkingSetMb * 1048576L : 0L;
                 var processes = Process.GetProcesses();
 
                 foreach (var process in processes)
@@ -779,6 +923,16 @@ namespace WinMemoryCleaner
 
                         try
                         {
+                            if (foregroundPid > 0 && process.Id == foregroundPid)
+                            {
+                                continue;
+                            }
+
+                            if (minWorkingSetBytes > 0 && process.WorkingSet64 < minWorkingSetBytes)
+                            {
+                                continue;
+                            }
+
                             processName = process.ProcessName;
 
                             if (Settings.ProcessExclusionList.Contains(processName, StringComparer.OrdinalIgnoreCase))

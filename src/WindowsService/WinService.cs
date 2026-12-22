@@ -16,6 +16,7 @@ namespace WinMemoryCleaner
         private readonly IMemoryService _memoryService;
         private DateTimeOffset _lastAutoOptimizationByInterval = DateTimeOffset.Now;
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+        private DateTimeOffset _lastAutoOptimizationByStandby = DateTimeOffset.Now;
         private readonly System.Timers.Timer _timer = new System.Timers.Timer(60000);
 
         public WinService()
@@ -145,6 +146,13 @@ namespace WinMemoryCleaner
                 // Update memory info
                 _computer.Memory = _memoryService.Memory;
 
+                var isFullScreen = _memoryService.IsFullScreenAppRunning();
+
+                if (AutoOptimizationPolicy.IsFullScreenPaused(isFullScreen, Settings.PauseInFullscreen))
+                {
+                    return;
+                }
+
                 var reason = AutoOptimizationPolicy.GetReason(
                     DateTimeOffset.Now,
                     _lastAutoOptimizationByInterval,
@@ -166,6 +174,22 @@ namespace WinMemoryCleaner
                         _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
                     }
 
+                    return;
+                }
+
+                if (_computer.Memory.ListStats != null &&
+                    AutoOptimizationPolicy.ShouldOptimizeStandbyList(
+                        DateTimeOffset.Now,
+                        _lastAutoOptimizationByStandby,
+                        Settings.AutoStandbyListThresholdMb,
+                        Settings.AutoStandbyFreeMemoryThresholdMb,
+                        _computer.Memory.ListStats.StandbyListBytes,
+                        _computer.Memory.Physical.Free.Bytes,
+                        isFullScreen,
+                        Settings.PauseInFullscreen))
+                {
+                    _memoryService.Optimize(Enums.Memory.Optimization.Reason.LowMemory, Enums.Memory.Areas.StandbyList);
+                    _lastAutoOptimizationByStandby = DateTimeOffset.Now;
                     return;
                 }
             }

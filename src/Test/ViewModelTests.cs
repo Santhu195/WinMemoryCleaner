@@ -861,9 +861,19 @@ namespace WinMemoryCleaner.Test
 
                 public event Action<byte, string> OnOptimizeProgressUpdate;
 
+                public bool IsFullScreenAppRunning()
+                {
+                    return false;
+                }
+
                 public void Optimize(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas)
                 {
                     RaiseProgress(1, "Step 1");
+                }
+
+                public bool TrimProcessWorkingSet(int processId)
+                {
+                    return true;
                 }
 
                 public void RaiseProgress(byte value, string step)

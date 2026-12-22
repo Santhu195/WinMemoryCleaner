@@ -12,6 +12,10 @@ namespace WinMemoryCleaner
 
         event Action<byte, string> OnOptimizeProgressUpdate;
 
+        bool IsFullScreenAppRunning();
+
         void Optimize(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas);
+
+        bool TrimProcessWorkingSet(int processId);
     }
 }

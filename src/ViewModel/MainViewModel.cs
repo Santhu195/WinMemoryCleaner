@@ -8,11 +8,13 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Windows.Input;
 using System.Windows.Media;
+using Microsoft.Win32;
 using WpfApplication = System.Windows.Application;
 
 namespace WinMemoryCleaner
@@ -28,6 +30,8 @@ namespace WinMemoryCleaner
         private bool _isReiniziliating;
         private DateTimeOffset _lastAutoOptimizationByInterval = DateTimeOffset.Now;
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+        private DateTimeOffset _lastAutoOptimizationByStandby = DateTimeOffset.Now;
+        private string _lastOptimizationStatus;
         private readonly object _lockObject = new object();
         private ObservableCollection<ObservableItem<bool>> _memoryAreaItems;
         private readonly IMemoryService _memoryService;
@@ -46,6 +50,7 @@ namespace WinMemoryCleaner
 
             // Commands
             AddProcessToExclusionListCommand = new RelayCommand<string>(AddProcessToExclusionList, () => CanAddProcessToExclusionList);
+            BrowseProcessExclusionCommand = new RelayCommand(BrowseProcessExclusion);
             OptimizeCommand = new RelayCommand(() => OptimizeAsync(Enums.Memory.Optimization.Reason.Manual), () => CanOptimize);
             RemoveProcessFromExclusionListCommand = new RelayCommand<string>(RemoveProcessFromExclusionList);
             ResetSettingsToDefaultConfigurationCommand = new RelayCommand(ResetSettingsToDefaultConfiguration);
@@ -168,6 +173,194 @@ namespace WinMemoryCleaner
         public string AutoOptimizationMemoryUsageWarning
         {
             get { return string.Format(Localizer.Culture, Localizer.String.AutoOptimizationInterval, Constants.App.AutoOptimizationMemoryUsageInterval); }
+        }
+
+        public int AutoStandbyListThresholdMb
+        {
+            get { return Settings.AutoStandbyListThresholdMb; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    _lastAutoOptimizationByStandby = DateTimeOffset.Now;
+
+                    Settings.AutoStandbyListThresholdMb = value;
+                    Settings.Save();
+
+                    RaisePropertyChanged();
+                    RaisePropertyChanged(() => AutoStandbyListThresholdDescription);
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        public string AutoStandbyListThresholdDescription
+        {
+            get { return string.Format(Localizer.Culture, Localizer.String.StandbyListThreshold, AutoStandbyListThresholdMb); }
+        }
+
+        public bool HasMemoryBreakdown
+        {
+            get
+            {
+                return Computer != null
+                    && Computer.Memory != null
+                    && Computer.Memory.ListStats != null
+                    && Computer.Memory.ListStats.HasData;
+            }
+        }
+
+        public string LastOptimizationStatus
+        {
+            get { return _lastOptimizationStatus; }
+            private set
+            {
+                _lastOptimizationStatus = value;
+                RaisePropertyChanged();
+            }
+        }
+
+        public string MemoryBreakdownText
+        {
+            get
+            {
+                if (!HasMemoryBreakdown)
+                {
+                    return string.Empty;
+                }
+
+                var s = Computer.Memory.ListStats;
+                var standby = s.StandbyListBytes.ToMemoryUnit();
+                var modified = s.ModifiedBytes.ToMemoryUnit();
+                var zeroed = s.ZeroedBytes.ToMemoryUnit();
+                var paged = s.KernelPagedBytes.ToMemoryUnit();
+                var nonPaged = s.KernelNonPagedBytes.ToMemoryUnit();
+
+                return string.Format(
+                    Localizer.Culture,
+                    "Standby: {0:0.#} {1} | Modified: {2:0.#} {3} | Zeroed: {4:0.#} {5} | Paged: {6:0.#} {7} | Non-paged: {8:0.#} {9}",
+                    standby.Key, standby.Value,
+                    modified.Key, modified.Value,
+                    zeroed.Key, zeroed.Value,
+                    paged.Key, paged.Value,
+                    nonPaged.Key, nonPaged.Value);
+            }
+        }
+
+        public string MemoryBreakdownToolTip
+        {
+            get
+            {
+                if (!HasMemoryBreakdown)
+                {
+                    return null;
+                }
+
+                var s = Computer.Memory.ListStats;
+                var standby = s.StandbyListBytes.ToMemoryUnit();
+                var standbyLow = s.StandbyLowPriorityBytes.ToMemoryUnit();
+                var modified = s.ModifiedBytes.ToMemoryUnit();
+                var modifiedNoWrite = s.ModifiedNoWriteBytes.ToMemoryUnit();
+                var free = s.FreePageBytes.ToMemoryUnit();
+                var zeroed = s.ZeroedBytes.ToMemoryUnit();
+                var paged = s.KernelPagedBytes.ToMemoryUnit();
+                var nonPaged = s.KernelNonPagedBytes.ToMemoryUnit();
+                var commitTotal = s.CommitTotalBytes.ToMemoryUnit();
+                var commitLimit = s.CommitLimitBytes.ToMemoryUnit();
+
+                return string.Format(
+                    Localizer.Culture,
+                    "Standby: {0:0.#} {1} (Low priority: {2:0.#} {3}){20}" +
+                    "Modified: {4:0.#} {5} (No-write: {6:0.#} {7}){20}" +
+                    "Free pages: {8:0.#} {9} | Zeroed: {10:0.#} {11}{20}" +
+                    "Kernel paged: {12:0.#} {13} | Non-paged: {14:0.#} {15}{20}" +
+                    "Commit charge: {16:0.#} {17} / {18:0.#} {19}",
+                    standby.Key, standby.Value,
+                    standbyLow.Key, standbyLow.Value,
+                    modified.Key, modified.Value,
+                    modifiedNoWrite.Key, modifiedNoWrite.Value,
+                    free.Key, free.Value,
+                    zeroed.Key, zeroed.Value,
+                    paged.Key, paged.Value,
+                    nonPaged.Key, nonPaged.Value,
+                    commitTotal.Key, commitTotal.Value,
+                    commitLimit.Key, commitLimit.Value,
+                    Environment.NewLine);
+            }
+        }
+
+        public int MinProcessWorkingSetMb
+        {
+            get { return Settings.MinProcessWorkingSetMb; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.MinProcessWorkingSetMb = value;
+                    Settings.Save();
+
+                    RaisePropertyChanged();
+                    RaisePropertyChanged(() => MinProcessMemoryDescription);
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        public string MinProcessMemoryDescription
+        {
+            get { return string.Format(Localizer.Culture, Localizer.String.MinProcessMemory, MinProcessWorkingSetMb); }
+        }
+
+        public bool PauseInFullscreen
+        {
+            get { return Settings.PauseInFullscreen; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.PauseInFullscreen = value;
+                    Settings.Save();
+
+                    RaisePropertyChanged();
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        public bool ProtectForegroundProcess
+        {
+            get { return Settings.ProtectForegroundProcess; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.ProtectForegroundProcess = value;
+                    Settings.Save();
+
+                    RaisePropertyChanged();
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
         }
 
         /// <summary>Gets or sets a value indicating whether [automatic update].</summary>
@@ -721,6 +914,8 @@ namespace WinMemoryCleaner
                        new ObservableItem<bool>(Localizer.String.CloseAfterOptimization, () => CloseAfterOptimization, value => CloseAfterOptimization = value),
                        new ObservableItem<bool>(Localizer.String.CloseToTheNotificationArea, () => CloseToTheNotificationArea, value => CloseToTheNotificationArea = value),
                        new ObservableItem<bool>(Localizer.String.CreateStartMenuShortcut, () => CreateStartMenuShortcut, value => CreateStartMenuShortcut = value),
+                       new ObservableItem<bool>(Localizer.String.PauseInFullscreen, () => PauseInFullscreen, value => PauseInFullscreen = value),
+                       new ObservableItem<bool>(Localizer.String.ProtectForegroundProcess, () => ProtectForegroundProcess, value => ProtectForegroundProcess = value),
                        new ObservableItem<bool>(Localizer.String.RunOnLowPriority, () => RunOnLowPriority, value => RunOnLowPriority = value),
                        new ObservableItem<bool>(Localizer.String.RunOnStartup, () => RunOnStartup, value => RunOnStartup = value),
                        new ObservableItem<bool>(Localizer.String.ShowOptimizationNotifications, () => ShowOptimizationNotifications, value => ShowOptimizationNotifications = value),
@@ -1274,6 +1469,8 @@ namespace WinMemoryCleaner
 
         public ICommand AddProcessToExclusionListCommand { get; private set; }
 
+        public ICommand BrowseProcessExclusionCommand { get; private set; }
+
         public ICommand OptimizeCommand { get; private set; }
 
         public ICommand RemoveProcessFromExclusionListCommand { get; private set; }
@@ -1289,6 +1486,33 @@ namespace WinMemoryCleaner
         public event Action OnRemoveProcessFromExclusionListCommandCompleted;
 
         public event Action OnResetSettingsCompleted;
+
+        private void BrowseProcessExclusion()
+        {
+            try
+            {
+                var dialog = new OpenFileDialog
+                {
+                    Filter = "Executable files (*.exe)|*.exe",
+                    CheckFileExists = true,
+                    Multiselect = false
+                };
+
+                if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FileName))
+                {
+                    var processName = Path.GetFileNameWithoutExtension(dialog.FileName);
+
+                    if (!string.IsNullOrWhiteSpace(processName))
+                    {
+                        AddProcessToExclusionList(processName.ToLower(Localizer.Culture));
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e);
+            }
+        }
 
         private void AddProcessToExclusionList(string process)
         {
@@ -1355,6 +1579,13 @@ namespace WinMemoryCleaner
                     {
                         if (CanOptimize)
                         {
+                            var isFullScreen = _memoryService.IsFullScreenAppRunning();
+
+                            if (AutoOptimizationPolicy.IsFullScreenPaused(isFullScreen, Settings.PauseInFullscreen))
+                            {
+                                continue;
+                            }
+
                             var reason = AutoOptimizationPolicy.GetReason(
                                 DateTimeOffset.Now,
                                 _lastAutoOptimizationByInterval,
@@ -1376,6 +1607,22 @@ namespace WinMemoryCleaner
                                     _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
                                 }
 
+                                continue;
+                            }
+
+                            if (Computer.Memory.ListStats != null &&
+                                AutoOptimizationPolicy.ShouldOptimizeStandbyList(
+                                    DateTimeOffset.Now,
+                                    _lastAutoOptimizationByStandby,
+                                    Settings.AutoStandbyListThresholdMb,
+                                    Settings.AutoStandbyFreeMemoryThresholdMb,
+                                    Computer.Memory.ListStats.StandbyListBytes,
+                                    Computer.Memory.Physical.Free.Bytes,
+                                    isFullScreen,
+                                    Settings.PauseInFullscreen))
+                            {
+                                OptimizeAsync(Enums.Memory.Optimization.Reason.LowMemory, Enums.Memory.Areas.StandbyList);
+                                _lastAutoOptimizationByStandby = DateTimeOffset.Now;
                                 continue;
                             }
                         }
@@ -1443,6 +1690,9 @@ namespace WinMemoryCleaner
                         Computer.Memory = _memoryService.Memory;
 
                         RaisePropertyChanged(() => Computer);
+                        RaisePropertyChanged(() => HasMemoryBreakdown);
+                        RaisePropertyChanged(() => MemoryBreakdownText);
+                        RaisePropertyChanged(() => MemoryBreakdownToolTip);
                         RaisePropertyChanged(() => VirtualMemoryHeader);
 
                         NotificationService.Update(Computer.Memory, IsOptimizationRunning);
@@ -1484,7 +1734,7 @@ namespace WinMemoryCleaner
             OptimizationProgressValue = value;
         }
 
-        private void Optimize(Enums.Memory.Optimization.Reason reason)
+        private void Optimize(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas? overrideAreas = null)
         {
             lock (_lockObject)
             {
@@ -1501,18 +1751,34 @@ namespace WinMemoryCleaner
                     // Memory optimize
                     var tempPhysicalAvailable = Computer.Memory.Physical.Free.Bytes;
                     var tempVirtualAvailable = Computer.Memory.Virtual.Free.Bytes;
+                    var areas = overrideAreas.HasValue ? overrideAreas.Value : Settings.MemoryAreas;
 
-                    _memoryService.Optimize(reason, Settings.MemoryAreas);
+                    _memoryService.Optimize(reason, areas);
 
                     // Update memory info
                     Computer.Memory = _memoryService.Memory;
                     RaisePropertyChanged(() => Computer);
+                    RaisePropertyChanged(() => HasMemoryBreakdown);
+                    RaisePropertyChanged(() => MemoryBreakdownText);
+                    RaisePropertyChanged(() => MemoryBreakdownToolTip);
+
+                    var physicalDeltaBytes = Computer.Memory.Physical.Free.Bytes - tempPhysicalAvailable;
+                    var freedForStatus = (physicalDeltaBytes > 0 ? physicalDeltaBytes : 0).ToMemoryUnit();
+                    LastOptimizationStatus = string.Format(
+                        Localizer.Culture,
+                        "{0}: {1:HH:mm:ss} ({2}) +{3:0.#} {4}",
+                        Localizer.String.LastOptimization,
+                        DateTime.Now,
+                        reason.GetString(),
+                        freedForStatus.Key,
+                        freedForStatus.Value);
 
                     // Notification
                     if (Settings.ShowOptimizationNotifications)
                     {
-                        var physicalReleased = (Computer.Memory.Physical.Free.Bytes > tempPhysicalAvailable ? Computer.Memory.Physical.Free.Bytes - tempPhysicalAvailable : tempPhysicalAvailable - Computer.Memory.Physical.Free.Bytes).ToMemoryUnit();
-                        var virtualReleased = (Computer.Memory.Virtual.Free.Bytes > tempVirtualAvailable ? Computer.Memory.Virtual.Free.Bytes - tempVirtualAvailable : tempVirtualAvailable - Computer.Memory.Virtual.Free.Bytes).ToMemoryUnit();
+                        var physicalReleased = (physicalDeltaBytes > 0 ? physicalDeltaBytes : 0).ToMemoryUnit();
+                        var virtualDeltaBytes = Computer.Memory.Virtual.Free.Bytes - tempVirtualAvailable;
+                        var virtualReleased = (virtualDeltaBytes > 0 ? virtualDeltaBytes : 0).ToMemoryUnit();
 
                         var message = Settings.ShowVirtualMemory
                             ? string.Format(Localizer.Culture, "{1}{0}{0}{2}: {3}{0}{4}: {5:0.#} {6}{0}{7}: {8:0.#} {9}", Environment.NewLine, Localizer.String.MemoryOptimized.ToUpper(Localizer.Culture), Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value, Localizer.String.VirtualMemory, virtualReleased.Key, virtualReleased.Value)
@@ -1559,7 +1825,7 @@ namespace WinMemoryCleaner
             return count;
         }
 
-        private void OptimizeAsync(Enums.Memory.Optimization.Reason reason)
+        private void OptimizeAsync(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas? overrideAreas = null)
         {
             try
             {
@@ -1568,11 +1834,13 @@ namespace WinMemoryCleaner
                     return;
                 }
 
+                var areas = overrideAreas.HasValue ? overrideAreas.Value : Settings.MemoryAreas;
+
                 OptimizationProgressStep = Localizer.String.Optimize;
                 OptimizationProgressValue = 0;
-                OptimizationProgressTotal = (byte)(CountSetBits((int)Settings.MemoryAreas) + 1);
+                OptimizationProgressTotal = (byte)(CountSetBits((int)areas) + 1);
 
-                ThreadPool.QueueUserWorkItem(_ => Optimize(reason));
+                ThreadPool.QueueUserWorkItem(_ => Optimize(reason, overrideAreas));
             }
             catch (Exception e)
             {

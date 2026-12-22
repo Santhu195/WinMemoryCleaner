@@ -10,6 +10,7 @@ namespace WinMemoryCleaner
     {
         public Memory()
         {
+            ListStats = new MemoryListStats();
             Physical = new MemoryStats(0, 0, 0);
             Virtual = new MemoryStats(0, 0, 0);
         }
@@ -21,9 +22,12 @@ namespace WinMemoryCleaner
                 throw new ArgumentNullException("memoryStatusEx");
             }
 
+            ListStats = new MemoryListStats();
             Physical = new MemoryStats(memoryStatusEx.AvailPhys, memoryStatusEx.TotalPhys, memoryStatusEx.MemoryLoad);
             Virtual = new MemoryStats(memoryStatusEx.AvailPageFile, memoryStatusEx.TotalPageFile);
         }
+
+        public MemoryListStats ListStats { get; internal set; }
 
         public MemoryStats Physical { get; private set; }
 

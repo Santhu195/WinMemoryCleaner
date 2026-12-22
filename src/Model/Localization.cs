@@ -10,7 +10,7 @@ namespace WinMemoryCleaner
     public class Localization
     {
         private string _about, _add, _alwaysOnTop, _autoOptimization, _autoOptimizationInterval, _autoUpdate;
-        private string _background;
+        private string _background, _browse;
         private string _close, _closeAfterOptimization, _closeToTheNotificationArea, _collapse, _combinedPageList, _combinedPageListDescription, _createStartMenuShortcut;
         private string _dangerLevel;
         private string _error, _errorAdminPrivilegeRequired, _errorCanNotSaveLog, _errorMemoryAreaOptimizationNotSupported, _errorResetCommand, _everyHour, _exit, _expand;
@@ -18,13 +18,13 @@ namespace WinMemoryCleaner
         private string _garbageCollector;
         private string _help, _hotkeyIsInUseByOperatingSystem;
         private string _invalid;
-        private string _lowMemory;
-        private string _manual, _memoryAreas, _memoryOptimized, _memoryUsage, _minimize, _modifiedFileCache, _modifiedFileCacheDescription, _modifiedPageList, _modifiedPageListDescription;
+        private string _lastOptimization, _lowMemory;
+        private string _manual, _memoryAreas, _memoryOptimized, _memoryUsage, _minimize, _minProcessMemory, _modifiedFileCache, _modifiedFileCacheDescription, _modifiedPageList, _modifiedPageListDescription;
         private string _no;
         private string _ok, _optimizationHotkey, _optimize, _optimizeOnMiddleMouseClick, _optimizing;
-        private string _physicalMemory, _processExclusionList;
+        private string _pauseInFullscreen, _physicalMemory, _processExclusionList, _protectForegroundProcess;
         private string _reason, _registryCache, _registryCacheDescription, _remove, _reset, _resetCommand, _resetConfirmation, _runOnLowPriority, _runOnStartup;
-        private string _schedule, _seconds, _settings, _showMemoryUsage, _showOptimizationNotifications, _showVirtualMemory, _standbyList, _standbyListDescription, _standbyListLowPriority, _standbyListLowPriorityDescription, _startMinimized, _support, _supportMessage, _supportTitle, _systemFileCache, _systemFileCacheDescription;
+        private string _schedule, _seconds, _settings, _showMemoryUsage, _showOptimizationNotifications, _showVirtualMemory, _standbyList, _standbyListDescription, _standbyListLowPriority, _standbyListLowPriorityDescription, _standbyListThreshold, _startMinimized, _support, _supportMessage, _supportTitle, _systemFileCache, _systemFileCacheDescription;
         private string _text, _trayIcon;
         private string _updatedToVersion, _used, _useTransparentBackground;
         private string _virtualMemory;
@@ -78,6 +78,13 @@ namespace WinMemoryCleaner
         {
             get { return _background; }
             private set { _background = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Browse
+        {
+            get { return _browse; }
+            private set { _browse = value.Capitalize(); }
         }
 
         [DataMember]
@@ -228,6 +235,13 @@ namespace WinMemoryCleaner
         }
 
         [DataMember]
+        public string LastOptimization
+        {
+            get { return _lastOptimization; }
+            private set { _lastOptimization = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string LowMemory
         {
             get { return _lowMemory; }
@@ -267,6 +281,13 @@ namespace WinMemoryCleaner
         {
             get { return _minimize; }
             private set { _minimize = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string MinProcessMemory
+        {
+            get { return _minProcessMemory; }
+            private set { _minProcessMemory = value.Capitalize(); }
         }
 
         [DataMember]
@@ -340,6 +361,13 @@ namespace WinMemoryCleaner
         }
 
         [DataMember]
+        public string PauseInFullscreen
+        {
+            get { return _pauseInFullscreen; }
+            private set { _pauseInFullscreen = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string PhysicalMemory
         {
             get { return _physicalMemory; }
@@ -351,6 +379,13 @@ namespace WinMemoryCleaner
         {
             get { return _processExclusionList; }
             private set { _processExclusionList = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string ProtectForegroundProcess
+        {
+            get { return _protectForegroundProcess; }
+            private set { _protectForegroundProcess = value.Capitalize(); }
         }
 
         [DataMember]
@@ -484,6 +519,13 @@ namespace WinMemoryCleaner
         {
             get { return _standbyListLowPriorityDescription; }
             private set { _standbyListLowPriorityDescription = value; }
+        }
+
+        [DataMember]
+        public string StandbyListThreshold
+        {
+            get { return _standbyListThreshold; }
+            private set { _standbyListThreshold = value.Capitalize(); }
         }
 
         [DataMember]
