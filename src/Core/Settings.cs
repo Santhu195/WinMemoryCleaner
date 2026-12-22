@@ -92,7 +92,7 @@ namespace WinMemoryCleaner
             AlwaysOnTop = false;
             AutoOptimizationInterval = 0;
             AutoOptimizationMemoryUsage = 0;
-            AutoUpdate = true;
+            AutoUpdate = false;
             CloseAfterOptimization = false;
             CloseToTheNotificationArea = false;
             CompactMode = false;

@@ -152,6 +152,7 @@ namespace WinMemoryCleaner
         {
             e.Handled = true;
 
+            WriteCrashLog("DispatcherUnhandledException", e.Exception);
             Logger.Error(e.Exception);
         }
 
@@ -551,6 +552,7 @@ namespace WinMemoryCleaner
             }
             catch (Exception e)
             {
+                WriteCrashLog("OnStartup", e);
                 Logger.Error(e);
 
                 if (startupType == Enums.StartupType.App)
@@ -566,6 +568,8 @@ namespace WinMemoryCleaner
         {
             var exception = e.ExceptionObject as Exception;
 
+            WriteCrashLog("UnhandledException", exception != null ? (object)exception : e.ExceptionObject);
+
             if (exception != null)
             {
                 Logger.Error(exception);
@@ -576,25 +580,70 @@ namespace WinMemoryCleaner
             }
         }
 
-        public static void ReleaseMemory()
+        internal static void WriteCrashLog(string source, object error)
         {
             try
             {
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized);
+                var logPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "WinMemoryCleaner-crash.log");
+                var entry = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "[{0:yyyy-MM-dd HH:mm:ss.fff}] [{1}] [v{2}] [OS {3}]{4}{5}{4}{4}",
+                    DateTime.UtcNow,
+                    source ?? "Unknown",
+                    Version != null ? Version.ToString() : "unknown",
+                    Environment.OSVersion.VersionString,
+                    Environment.NewLine,
+                    error != null ? error.ToString() : "null");
+
+                File.AppendAllText(logPath, entry, Encoding.UTF8);
             }
             catch
             {
             }
+        }
 
-            try
-            {
-                using (var process = Process.GetCurrentProcess())
+        public static void ReleaseMemory()
+        {
+            ReleaseMemory(
+                ReleaseMemoryMode.Combined,
+                () => GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized),
+                () =>
                 {
-                    NativeMethods.EmptyWorkingSet(process.Handle);
+                    using (var process = Process.GetCurrentProcess())
+                    {
+                        NativeMethods.EmptyWorkingSet(process.Handle);
+                    }
+                });
+        }
+
+        internal static void ReleaseMemory(ReleaseMemoryMode mode, Action collectGarbage, Action trimWorkingSet)
+        {
+            if (mode == ReleaseMemoryMode.GCOnly || mode == ReleaseMemoryMode.Combined)
+            {
+                try
+                {
+                    if (collectGarbage != null)
+                    {
+                        collectGarbage();
+                    }
+                }
+                catch
+                {
                 }
             }
-            catch (Exception)
+
+            if (mode == ReleaseMemoryMode.TrimOnly || mode == ReleaseMemoryMode.Combined)
             {
+                try
+                {
+                    if (trimWorkingSet != null)
+                    {
+                        trimWorkingSet();
+                    }
+                }
+                catch
+                {
+                }
             }
         }
 

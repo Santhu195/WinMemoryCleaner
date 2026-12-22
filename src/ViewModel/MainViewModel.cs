@@ -19,6 +19,7 @@ namespace WinMemoryCleaner
 {
     public class MainViewModel : ViewModel, IDisposable
     {
+        private ObservableCollection<SolidColorBrush> _brushes;
         private readonly CancellationTokenSource _cancellationTokenSource = new CancellationTokenSource();
         private Computer _computer;
         private readonly IHotkeyService _hotKeyService;
@@ -196,7 +197,12 @@ namespace WinMemoryCleaner
         {
             get
             {
-                return new ObservableCollection<SolidColorBrush>(App.IsInDesignMode ? new List<SolidColorBrush> { System.Windows.Media.Brushes.White } : Themer.Brushes);
+                if (_brushes == null)
+                {
+                    _brushes = new ObservableCollection<SolidColorBrush>(App.IsInDesignMode ? new List<SolidColorBrush> { System.Windows.Media.Brushes.White } : Themer.Brushes);
+                }
+
+                return _brushes;
             }
         }
 
@@ -1349,24 +1355,27 @@ namespace WinMemoryCleaner
                     {
                         if (CanOptimize)
                         {
-                            // Interval
-                            if (Settings.AutoOptimizationInterval > 0 &&
-                                DateTimeOffset.Now.Subtract(_lastAutoOptimizationByInterval).TotalHours >= Settings.AutoOptimizationInterval)
+                            var reason = AutoOptimizationPolicy.GetReason(
+                                DateTimeOffset.Now,
+                                _lastAutoOptimizationByInterval,
+                                _lastAutoOptimizationByMemoryUsage,
+                                Settings.AutoOptimizationInterval,
+                                Settings.AutoOptimizationMemoryUsage,
+                                Computer.Memory.Physical.Free.Percentage);
+
+                            if (reason.HasValue)
                             {
-                                OptimizeAsync(Enums.Memory.Optimization.Reason.Schedule);
+                                OptimizeAsync(reason.Value);
 
-                                _lastAutoOptimizationByInterval = DateTimeOffset.Now;
-                                continue;
-                            }
+                                if (reason.Value == Enums.Memory.Optimization.Reason.Schedule)
+                                {
+                                    _lastAutoOptimizationByInterval = DateTimeOffset.Now;
+                                }
+                                else
+                                {
+                                    _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+                                }
 
-                            // Memory usage
-                            if (Settings.AutoOptimizationMemoryUsage > 0 &&
-                                Computer.Memory.Physical.Free.Percentage < Settings.AutoOptimizationMemoryUsage &&
-                                DateTimeOffset.Now.Subtract(_lastAutoOptimizationByMemoryUsage).TotalMinutes >= Constants.App.AutoOptimizationMemoryUsageInterval)
-                            {
-                                OptimizeAsync(Enums.Memory.Optimization.Reason.LowMemory);
-
-                                _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
                                 continue;
                             }
                         }
@@ -1537,6 +1546,19 @@ namespace WinMemoryCleaner
             }
         }
 
+        private static byte CountSetBits(int value)
+        {
+            byte count = 0;
+
+            while (value != 0)
+            {
+                value &= value - 1;
+                count++;
+            }
+
+            return count;
+        }
+
         private void OptimizeAsync(Enums.Memory.Optimization.Reason reason)
         {
             try
@@ -1548,7 +1570,7 @@ namespace WinMemoryCleaner
 
                 OptimizationProgressStep = Localizer.String.Optimize;
                 OptimizationProgressValue = 0;
-                OptimizationProgressTotal = (byte)(new BitArray(new[] { (int)Settings.MemoryAreas }).OfType<bool>().Count(x => x) + 1);
+                OptimizationProgressTotal = (byte)(CountSetBits((int)Settings.MemoryAreas) + 1);
 
                 ThreadPool.QueueUserWorkItem(_ => Optimize(reason));
             }

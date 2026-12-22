@@ -116,6 +116,7 @@
     <Compile Include="Converters\PercentageToWidthConverter.cs" />
     <Compile Include="Converters\StringFormatConverter.cs" />
     <Compile Include="Converters\SumNumericConverter.cs" />
+    <Compile Include="Core\AutoOptimizationPolicy.cs" />
     <Compile Include="Core\Constants.cs" />
     <Compile Include="Core\DependencyInjection.cs" />
     <Compile Include="Core\Enums.cs" />
@@ -125,6 +126,7 @@
     <Compile Include="Core\Logger.cs" />
     <Compile Include="Core\Migrator.cs" />
     <Compile Include="Core\ObservableObject.cs" />
+    <Compile Include="Core\OptimizationTiming.cs" />
     <Compile Include="Core\Settings.cs" />
     <Compile Include="Core\Structs.cs" />
     <Compile Include="Core\Themer.cs" />
@@ -156,6 +158,7 @@
     <Compile Include="Service\MemoryService.cs" />
     <Compile Include="Service\NotificationService.cs" />
     <Compile Include="Service\OperatingSystemService.cs" />
+    <Compile Include="Test\AutoOptimizationPolicyTests.cs" />
     <Compile Include="Test\CommandTests.cs" />
     <Compile Include="Test\ConverterTests.cs" />
     <Compile Include="Test\CoreTests.cs" />
@@ -164,6 +167,7 @@
     <Compile Include="Test\Mocker.cs" />
     <Compile Include="Test\ModelTests.cs" />
     <Compile Include="Test\ReflectionCoverageTests.cs" />
+    <Compile Include="Test\ReleaseMemoryTests.cs" />
     <Compile Include="Test\ServiceTests.cs" />
     <Compile Include="Test\TestCleanup.cs" />
     <Compile Include="Test\ViewModelTests.cs" />

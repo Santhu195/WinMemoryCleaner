@@ -235,10 +235,10 @@ namespace WinMemoryCleaner
                 return;
             }
 
-            var errorRuntime = new TimeSpan();
-            var infoRuntime = new TimeSpan();
             var optimizationReason = reason.GetString();
             var stopwatch = new Stopwatch();
+            var totalStopwatch = Stopwatch.StartNew();
+            var optimizationTiming = new OptimizationTiming(() => totalStopwatch.Elapsed);
             var value = (byte)0;
 
             var error = new LogOptimizationData { Reason = optimizationReason };
@@ -263,8 +263,6 @@ namespace WinMemoryCleaner
                         Name = Localizer.String.WorkingSet,
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
                     });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
                 }
                 catch (Exception e)
                 {
@@ -274,8 +272,6 @@ namespace WinMemoryCleaner
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
                         Error = e.GetMessage()
                     });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
                 }
             }
 
@@ -298,8 +294,6 @@ namespace WinMemoryCleaner
                         Name = Localizer.String.SystemFileCache,
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
                     });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
                 }
                 catch (Exception e)
                 {
@@ -309,8 +303,6 @@ namespace WinMemoryCleaner
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
                         Error = e.GetMessage()
                     });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
                 }
             }
 
@@ -333,8 +325,6 @@ namespace WinMemoryCleaner
                         Name = Localizer.String.ModifiedPageList,
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
                     });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
                 }
                 catch (Exception e)
                 {
@@ -344,14 +334,12 @@ namespace WinMemoryCleaner
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
                         Error = e.GetMessage()
                     });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
                 }
             }
 
             if ((areas & (Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.StandbyListLowPriority)) != 0)
             {
-                var lowPriority = (areas & Enums.Memory.Areas.StandbyListLowPriority) != 0;
+                var lowPriority = (areas & Enums.Memory.Areas.StandbyList) == 0;
                 var standbyList = lowPriority ? Localizer.String.StandbyListLowPriority : Localizer.String.StandbyList;
 
                 try
@@ -371,8 +359,6 @@ namespace WinMemoryCleaner
                         Name = standbyList,
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
                     });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
                 }
                 catch (Exception e)
                 {
@@ -382,8 +368,6 @@ namespace WinMemoryCleaner
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
                         Error = e.GetMessage()
                     });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
                 }
             }
 
@@ -406,8 +390,6 @@ namespace WinMemoryCleaner
                         Name = Localizer.String.CombinedPageList,
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
                     });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
                 }
                 catch (Exception e)
                 {
@@ -417,8 +399,6 @@ namespace WinMemoryCleaner
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
                         Error = e.GetMessage()
                     });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
                 }
             }
 
@@ -441,8 +421,6 @@ namespace WinMemoryCleaner
                         Name = Localizer.String.RegistryCache,
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
                     });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
                 }
                 catch (Exception e)
                 {
@@ -452,8 +430,6 @@ namespace WinMemoryCleaner
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
                         Error = e.GetMessage()
                     });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
                 }
             }
 
@@ -476,8 +452,6 @@ namespace WinMemoryCleaner
                         Name = Localizer.String.ModifiedFileCache,
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
                     });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
                 }
                 catch (Exception e)
                 {
@@ -487,8 +461,6 @@ namespace WinMemoryCleaner
                         Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
                         Error = e.GetMessage()
                     });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
                 }
             }
 
@@ -500,24 +472,43 @@ namespace WinMemoryCleaner
                     OnOptimizeProgressUpdate(value, Localizer.String.GarbageCollector);
                 }
 
-                ReleaseAppMemory();
+                optimizationTiming.Complete(ReleaseAppMemory);
+
+                var appReleaseTiming = new LogOptimizationDataMemoryArea
+                {
+                    Name = Localizer.String.GarbageCollector,
+                    Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", optimizationTiming.FinalAppReleaseDuration.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
+                };
+
+                // Include final-stage timing without turning failed native work into a success notification.
+                if (info.MemoryAreas.Any())
+                {
+                    info.MemoryAreas.Add(appReleaseTiming);
+                }
+
+                if (error.MemoryAreas.Any())
+                {
+                    error.MemoryAreas.Add(appReleaseTiming);
+                }
             }
             catch
             {
             }
 
+            var totalRuntime = optimizationTiming.Elapsed;
+
             try
             {
                 if (info.MemoryAreas.Any())
                 {
-                    info.Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", infoRuntime.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture));
+                    info.Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", totalRuntime.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture));
 
                     Logger.Log(new Log(Enums.Log.Levels.Information, Localizer.String.MemoryOptimized, info));
                 }
 
                 if (error.MemoryAreas.Any())
                 {
-                    error.Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", errorRuntime.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture));
+                    error.Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", totalRuntime.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture));
 
                     Logger.Log(new Log(Enums.Log.Levels.Error, Localizer.String.Invalid, error));
                 }
@@ -544,15 +535,15 @@ namespace WinMemoryCleaner
                 return;
             }
 
-            var handle = default(GCHandle);
+            var memoryCombineInformationEx = new Structs.Win.MemoryCombineInformationEx();
+            var size = Marshal.SizeOf(memoryCombineInformationEx);
+            var buffer = Marshal.AllocHGlobal(size);
 
             try
             {
-                var memoryCombineInformationEx = new Structs.Win.MemoryCombineInformationEx();
+                Marshal.StructureToPtr(memoryCombineInformationEx, buffer, false);
 
-                handle = GCHandle.Alloc(memoryCombineInformationEx, GCHandleType.Pinned);
-
-                var result = SetSystemInformation(Constants.Win.SystemInformationClass.SystemCombinePhysicalMemoryInformation, handle.AddrOfPinnedObject(), Marshal.SizeOf(memoryCombineInformationEx));
+                var result = SetSystemInformation(Constants.Win.SystemInformationClass.SystemCombinePhysicalMemoryInformation, buffer, size);
 
                 if (result != Constants.Win.SystemErrorCode.ErrorSuccess)
                 {
@@ -561,16 +552,7 @@ namespace WinMemoryCleaner
             }
             finally
             {
-                try
-                {
-                    if (handle.IsAllocated)
-                    {
-                        handle.Free();
-                    }
-                }
-                catch (InvalidOperationException)
-                {
-                }
+                Marshal.FreeHGlobal(buffer);
             }
         }
 
@@ -655,11 +637,13 @@ namespace WinMemoryCleaner
                 throw new InvalidOperationException(string.Format(Localizer.Culture, Localizer.String.ErrorAdminPrivilegeRequired, Constants.Win.Privilege.SeProfSingleProcessName));
             }
 
-            var handle = GCHandle.Alloc(Constants.Win.SystemMemoryListCommand.MemoryFlushModifiedList, GCHandleType.Pinned);
+            var buffer = Marshal.AllocHGlobal(sizeof(int));
 
             try
             {
-                var result = SetSystemInformation(Constants.Win.SystemInformationClass.SystemMemoryListInformation, handle.AddrOfPinnedObject(), Marshal.SizeOf(Constants.Win.SystemMemoryListCommand.MemoryFlushModifiedList));
+                Marshal.WriteInt32(buffer, Constants.Win.SystemMemoryListCommand.MemoryFlushModifiedList);
+
+                var result = SetSystemInformation(Constants.Win.SystemInformationClass.SystemMemoryListInformation, buffer, sizeof(int));
 
                 if (result != Constants.Win.SystemErrorCode.ErrorSuccess)
                 {
@@ -668,16 +652,7 @@ namespace WinMemoryCleaner
             }
             finally
             {
-                try
-                {
-                    if (handle.IsAllocated)
-                    {
-                        handle.Free();
-                    }
-                }
-                catch (InvalidOperationException)
-                {
-                }
+                Marshal.FreeHGlobal(buffer);
             }
         }
 
@@ -708,12 +683,14 @@ namespace WinMemoryCleaner
                 throw new InvalidOperationException(string.Format(Localizer.Culture, Localizer.String.ErrorAdminPrivilegeRequired, Constants.Win.Privilege.SeProfSingleProcessName));
             }
 
-            object memoryPurgeStandbyList = lowPriority ? Constants.Win.SystemMemoryListCommand.MemoryPurgeLowPriorityStandbyList : Constants.Win.SystemMemoryListCommand.MemoryPurgeStandbyList;
-            var handle = GCHandle.Alloc(memoryPurgeStandbyList, GCHandleType.Pinned);
+            var command = lowPriority ? Constants.Win.SystemMemoryListCommand.MemoryPurgeLowPriorityStandbyList : Constants.Win.SystemMemoryListCommand.MemoryPurgeStandbyList;
+            var buffer = Marshal.AllocHGlobal(sizeof(int));
 
             try
             {
-                var result = SetSystemInformation(Constants.Win.SystemInformationClass.SystemMemoryListInformation, handle.AddrOfPinnedObject(), Marshal.SizeOf(memoryPurgeStandbyList));
+                Marshal.WriteInt32(buffer, command);
+
+                var result = SetSystemInformation(Constants.Win.SystemInformationClass.SystemMemoryListInformation, buffer, sizeof(int));
 
                 if (result != Constants.Win.SystemErrorCode.ErrorSuccess)
                 {
@@ -722,16 +699,7 @@ namespace WinMemoryCleaner
             }
             finally
             {
-                try
-                {
-                    if (handle.IsAllocated)
-                    {
-                        handle.Free();
-                    }
-                }
-                catch (InvalidOperationException)
-                {
-                }
+                Marshal.FreeHGlobal(buffer);
             }
         }
 
@@ -747,19 +715,19 @@ namespace WinMemoryCleaner
                 throw new InvalidOperationException(string.Format(Localizer.Culture, Localizer.String.ErrorAdminPrivilegeRequired, Constants.Win.Privilege.SeIncreaseQuotaName));
             }
 
-            var handle = default(GCHandle);
+            var systemFileCacheInformation = new Structs.Win.SystemFileCacheInformation
+            {
+                MinimumWorkingSet = (IntPtr)(-1),
+                MaximumWorkingSet = (IntPtr)(-1)
+            };
+            var size = Marshal.SizeOf(systemFileCacheInformation);
+            var buffer = Marshal.AllocHGlobal(size);
 
             try
             {
-                var systemFileCacheInformation = new Structs.Win.SystemFileCacheInformation
-                {
-                    MinimumWorkingSet = (IntPtr)(-1),
-                    MaximumWorkingSet = (IntPtr)(-1)
-                };
+                Marshal.StructureToPtr(systemFileCacheInformation, buffer, false);
 
-                handle = GCHandle.Alloc(systemFileCacheInformation, GCHandleType.Pinned);
-
-                var result = SetSystemInformation(Constants.Win.SystemInformationClass.SystemFileCacheInformation, handle.AddrOfPinnedObject(), Marshal.SizeOf(systemFileCacheInformation));
+                var result = SetSystemInformation(Constants.Win.SystemInformationClass.SystemFileCacheInformation, buffer, size);
 
                 if (result != Constants.Win.SystemErrorCode.ErrorSuccess)
                 {
@@ -768,16 +736,7 @@ namespace WinMemoryCleaner
             }
             finally
             {
-                try
-                {
-                    if (handle.IsAllocated)
-                    {
-                        handle.Free();
-                    }
-                }
-                catch (InvalidOperationException)
-                {
-                }
+                Marshal.FreeHGlobal(buffer);
             }
 
             var fileCacheSize = (IntPtr)(-1);
@@ -859,11 +818,13 @@ namespace WinMemoryCleaner
                     throw new InvalidOperationException(string.Format(Localizer.Culture, Localizer.String.ErrorAdminPrivilegeRequired, Constants.Win.Privilege.SeProfSingleProcessName));
                 }
 
-                var handle = GCHandle.Alloc(Constants.Win.SystemMemoryListCommand.MemoryEmptyWorkingSets, GCHandleType.Pinned);
+                var buffer = Marshal.AllocHGlobal(sizeof(int));
 
                 try
                 {
-                    var result = SetSystemInformation(Constants.Win.SystemInformationClass.SystemMemoryListInformation, handle.AddrOfPinnedObject(), Marshal.SizeOf(Constants.Win.SystemMemoryListCommand.MemoryEmptyWorkingSets));
+                    Marshal.WriteInt32(buffer, Constants.Win.SystemMemoryListCommand.MemoryEmptyWorkingSets);
+
+                    var result = SetSystemInformation(Constants.Win.SystemInformationClass.SystemMemoryListInformation, buffer, sizeof(int));
 
                     if (result != Constants.Win.SystemErrorCode.ErrorSuccess)
                     {
@@ -882,16 +843,7 @@ namespace WinMemoryCleaner
                 }
                 finally
                 {
-                    try
-                    {
-                        if (handle.IsAllocated)
-                        {
-                            handle.Free();
-                        }
-                    }
-                    catch (InvalidOperationException)
-                    {
-                    }
+                    Marshal.FreeHGlobal(buffer);
                 }
             }
 
