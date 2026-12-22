@@ -401,11 +401,6 @@
                       Grid.Row="0"
                       Grid.RowSpan="3"
                       VerticalAlignment="Stretch">
-                    <Grid.MaxHeight>
-                        <MultiBinding Converter="{StaticResource SumNumericConverter}">
-                            <Binding ElementName="ContentGrid" Path="ActualHeight" />
-                        </MultiBinding>
-                    </Grid.MaxHeight>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
@@ -645,7 +640,8 @@
                     <GroupBox Grid.Column="0"
                               Grid.Row="1"
                               HeaderTemplate="{x:Null}"
-                              Margin="5, 5, 0, 0">
+                              Margin="5, 5, 0, 0"
+                              MinHeight="105">
                         <GroupBox.Header>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -777,7 +773,7 @@
                             <StackPanel Grid.Row="0">
                                 <TextBlock Text="{Binding AutoOptimizationMemoryIntervalDescription}" />
                                 <Slider IsSnapToTickEnabled="True"
-                                        Margin="0, 10, 0, 9"
+                                        Margin="0, 2, 0, 4"
                                         Maximum="168"
                                         Minimum="0"
                                         Name="AutoOptimizationIntervalSlider"
@@ -788,7 +784,7 @@
                             <StackPanel Grid.Row="1">
                                 <TextBlock Text="{Binding AutoOptimizationMemoryUsageDescription}" />
                                 <Slider IsSnapToTickEnabled="True"
-                                        Margin="0, 10, 0, 9"
+                                        Margin="0, 2, 0, 4"
                                         Maximum="100"
                                         Minimum="0"
                                         Name="AutoOptimizationMemoryUsageSlider"
@@ -800,7 +796,7 @@
                             <StackPanel Grid.Row="2">
                                 <TextBlock Text="{Binding AutoStandbyListThresholdDescription}" />
                                 <Slider IsSnapToTickEnabled="True"
-                                        Margin="0, 10, 0, 9"
+                                        Margin="0, 2, 0, 4"
                                         Maximum="8192"
                                         Minimum="0"
                                         Name="AutoStandbyListThresholdSlider"
@@ -811,7 +807,7 @@
                             <StackPanel Grid.Row="3">
                                 <TextBlock Text="{Binding AutoStandbyFreeMemoryThresholdDescription}" />
                                 <Slider IsSnapToTickEnabled="True"
-                                        Margin="0, 10, 0, 9"
+                                        Margin="0, 2, 0, 4"
                                         Maximum="8192"
                                         Minimum="0"
                                         Name="AutoStandbyFreeMemoryThresholdSlider"
@@ -822,7 +818,7 @@
                             <StackPanel Grid.Row="4">
                                 <TextBlock Text="{Binding MinProcessMemoryDescription}" />
                                 <Slider IsSnapToTickEnabled="True"
-                                        Margin="0, 10, 0, 0"
+                                        Margin="0, 2, 0, 0"
                                         Maximum="1024"
                                         Minimum="0"
                                         Name="MinProcessWorkingSetSlider"
