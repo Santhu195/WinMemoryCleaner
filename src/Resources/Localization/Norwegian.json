@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Skriver endrede RAM sider til disk (sidevekslingsfil eller tilordnede filer) og flytter dem til ventelisten.\n\nHøy påvirkning. Gir diskskriving (I/O) og SSD slitasje. Frigjør ikke RAM alene uten å tømme ventelisten.",
   "No": "nei",
   "Ok": "ok",
+  "Open": "open",
   "OptimizationHotkey": "hurtigtast for optimalisering",
   "Optimize": "optimaliser",
   "OptimizeOnMiddleMouseClick": "optimaliser ved klikk på midterste museknapp",

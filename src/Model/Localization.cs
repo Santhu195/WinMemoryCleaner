@@ -21,7 +21,7 @@ namespace WinMemoryCleaner
         private string _lastOptimization, _lowMemory;
         private string _manual, _memoryAreas, _memoryOptimized, _memoryUsage, _minimize, _minProcessMemory, _modifiedFileCache, _modifiedFileCacheDescription, _modifiedPageList, _modifiedPageListDescription;
         private string _no;
-        private string _ok, _optimizationHotkey, _optimize, _optimizeOnMiddleMouseClick, _optimizing;
+        private string _ok, _open, _optimizationHotkey, _optimize, _optimizeOnMiddleMouseClick, _optimizing;
         private string _pauseInFullscreen, _physicalMemory, _processExclusionList, _protectForegroundProcess;
         private string _reason, _registryCache, _registryCacheDescription, _remove, _reset, _resetCommand, _resetConfirmation, _runOnLowPriority, _runOnStartup;
         private string _schedule, _seconds, _settings, _showMemoryUsage, _showOptimizationNotifications, _showVirtualMemory, _standbyFreeMemoryThreshold, _standbyList, _standbyListDescription, _standbyListLowPriority, _standbyListLowPriorityDescription, _standbyListThreshold, _startMinimized, _support, _supportMessage, _supportTitle, _systemFileCache, _systemFileCacheDescription;
@@ -348,6 +348,13 @@ namespace WinMemoryCleaner
         {
             get { return _ok; }
             private set { _ok = value.ToUpper(Localizer.Culture); }
+        }
+
+        [DataMember]
+        public string Open
+        {
+            get { return _open; }
+            private set { _open = value.Capitalize(); }
         }
 
         [DataMember]

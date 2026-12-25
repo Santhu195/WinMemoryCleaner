@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Menulis halaman RAM yang berubah ke disk (pagefile atau file terpetakan) lalu memindahkannya ke Standby List.\n\nDampak tinggi. Memicu I/O penulisan disk dan keausan SSD. Tidak membebaskan RAM sendiri tanpa membersihkan Standby List.",
   "No": "tidak",
   "Ok": "oke",
+  "Open": "open",
   "OptimizationHotkey": "tombol pintas optimalisasi",
   "Optimize": "optimalkan",
   "OptimizeOnMiddleMouseClick": "optimalkan dengan klik tombol tengah mouse",

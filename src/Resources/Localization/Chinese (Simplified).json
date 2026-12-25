@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "将已修改的 RAM 页面写入磁盘（页面文件或映射文件）并将其移至备用列表。\n\n高影响。会触发磁盘写入 I/O 和 SSD 磨损。若不清理备用列表，单独运行不会释放 RAM。",
   "No": "否",
   "Ok": "确定",
+  "Open": "open",
   "OptimizationHotkey": "优化热键",
   "Optimize": "优化",
   "OptimizeOnMiddleMouseClick": "鼠标中键单击时优化",

@@ -17,12 +17,15 @@ using System.Text;
 using System.Threading;
 using System.Windows;
 using System.Windows.Forms;
+using System.Windows.Interop;
 using System.Windows.Threading;
 
 namespace WinMemoryCleaner
 {
     public partial class App : IDisposable
     {
+        private static EventWaitHandle _activateEvent;
+        private static RegisteredWaitHandle _activateWaitHandle;
         private static bool _isRunning;
         private static Mutex _mutex;
         private static NotifyIcon _notifyIcon;
@@ -86,6 +89,31 @@ namespace WinMemoryCleaner
                 {
                 }
 
+                try
+                {
+                    if (_activateWaitHandle != null)
+                    {
+                        _activateWaitHandle.Unregister(null);
+                        _activateWaitHandle = null;
+                    }
+                }
+                catch
+                {
+                }
+
+                if (_activateEvent != null)
+                {
+                    try
+                    {
+                        _activateEvent.Dispose();
+                    }
+                    catch
+                    {
+                    }
+
+                    _activateEvent = null;
+                }
+
                 if (_mutex != null)
                 {
                     try
@@ -132,11 +160,35 @@ namespace WinMemoryCleaner
             Path = Helper.GetExecutablePath();
             Version = Helper.GetVersion();
 
-            // Check if app is already running
+            // Check if app is already running (retry briefly in case a previous instance is exiting)
             bool createdNew;
 
             _mutex = new Mutex(true, Constants.App.Id, out createdNew);
+
+            if (!createdNew)
+            {
+                try
+                {
+                    if (_mutex.WaitOne(500))
+                    {
+                        createdNew = true;
+                    }
+                }
+                catch (AbandonedMutexException)
+                {
+                    createdNew = true;
+                }
+                catch
+                {
+                }
+            }
+
             _isRunning = !createdNew;
+
+            if (!_isRunning)
+            {
+                RegisterActivationListener();
+            }
 
             // App Migration
             if (!_isRunning)
@@ -240,8 +292,111 @@ namespace WinMemoryCleaner
             }
         }
 
+        private void RegisterActivationListener()
+        {
+            try
+            {
+                bool eventCreated;
+                _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Constants.App.ActivateEventName, out eventCreated);
+                _activateWaitHandle = ThreadPool.RegisterWaitForSingleObject(
+                    _activateEvent,
+                    (state, timedOut) =>
+                    {
+                        if (timedOut)
+                        {
+                            return;
+                        }
+
+                        var dispatcher = Dispatcher;
+
+                        if (dispatcher != null && !dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
+                        {
+                            dispatcher.BeginInvoke((Action)(() =>
+                            {
+                                try
+                                {
+                                    if (MainWindow == null)
+                                    {
+                                        MainWindow = new MainWindow();
+                                    }
+
+                                    ShowAndActivateMainWindow();
+                                }
+                                catch (ArgumentException)
+                                {
+                                    try
+                                    {
+                                        MainWindow.Close();
+                                    }
+                                    finally
+                                    {
+                                        MainWindow = new MainWindow();
+                                        ShowAndActivateMainWindow();
+                                    }
+                                }
+                                catch (Exception ex)
+                                {
+                                    Logger.Error(ex);
+                                }
+                            }));
+                        }
+                    },
+                    null,
+                    Timeout.Infinite,
+                    false);
+            }
+            catch (Exception ex)
+            {
+                Logger.Debug(ex);
+            }
+        }
+
+        internal static bool SignalRunningInstance(string eventName = null)
+        {
+            try
+            {
+                using (var activateEvent = EventWaitHandle.OpenExisting(eventName ?? Constants.App.ActivateEventName))
+                {
+                    return activateEvent.Set();
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        internal static void ShowMainWindowFromTray()
+        {
+            var app = Current as App;
+
+            if (app == null || app.Dispatcher == null)
+            {
+                return;
+            }
+
+            app.Dispatcher.BeginInvoke((Action)(() =>
+            {
+                try
+                {
+                    if (app.MainWindow == null)
+                    {
+                        app.MainWindow = new MainWindow();
+                    }
+
+                    app.ShowAndActivateMainWindow();
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex);
+                }
+            }));
+        }
+
         private void OnNotifyIconClick(object sender, MouseEventArgs e)
         {
+            var shouldReleaseMemory = false;
+
             lock (_showHidelock)
             {
                 switch (e.Button)
@@ -291,8 +446,8 @@ namespace WinMemoryCleaner
                                 break;
                         }
 
-                        ReleaseMemory();
-                        return;
+                        shouldReleaseMemory = true;
+                        break;
 
                     // Optimize
                     case MouseButtons.Middle:
@@ -310,6 +465,11 @@ namespace WinMemoryCleaner
 
                         break;
                 }
+            }
+
+            if (shouldReleaseMemory)
+            {
+                ReleaseMemory();
             }
         }
 
@@ -406,25 +566,35 @@ namespace WinMemoryCleaner
                         {
                             try
                             {
-                                var appHandle = NativeMethods.FindWindow(null, Constants.App.Title);
+                                var signaled = SignalRunningInstance();
 
-                                if (appHandle == IntPtr.Zero && Version != null)
+                                if (!signaled)
                                 {
-                                    var versionedTitle = string.Format(Localizer.Culture, "{0} {1}", Constants.App.Title, string.Format(Localizer.Culture, Constants.App.VersionFormat, Version.Major, Version.Minor, Version.Build));
-                                    appHandle = NativeMethods.FindWindow(null, versionedTitle);
-                                }
+                                    // Fallback to FindWindow if the running instance is an older build without the activation event
+                                    var appHandle = NativeMethods.FindWindow(null, Constants.App.Title);
 
-                                if (appHandle != IntPtr.Zero)
-                                {
-                                    int appId;
-
-                                    if (NativeMethods.GetWindowThreadProcessId(appHandle, out appId) != Constants.Win.SystemErrorCode.ErrorSuccess)
+                                    if (appHandle == IntPtr.Zero && Version != null)
                                     {
-                                        NativeMethods.AllowSetForegroundWindow(appId);
+                                        var versionedTitle = string.Format(Localizer.Culture, "{0} {1}", Constants.App.Title, string.Format(Localizer.Culture, Constants.App.VersionFormat, Version.Major, Version.Minor, Version.Build));
+                                        appHandle = NativeMethods.FindWindow(null, versionedTitle);
                                     }
 
-                                    NativeMethods.ShowWindowAsync(appHandle, Constants.Win.ShowWindow.Restore);
-                                    NativeMethods.SetForegroundWindow(appHandle);
+                                    if (appHandle != IntPtr.Zero)
+                                    {
+                                        int appId;
+
+                                        if (NativeMethods.GetWindowThreadProcessId(appHandle, out appId) != Constants.Win.SystemErrorCode.ErrorSuccess)
+                                        {
+                                            NativeMethods.AllowSetForegroundWindow(appId);
+                                        }
+
+                                        NativeMethods.ShowWindowAsync(appHandle, Constants.Win.ShowWindow.Restore);
+                                        NativeMethods.SetForegroundWindow(appHandle);
+                                    }
+                                    else
+                                    {
+                                        Logger.Warning("Another instance is already running, but its window could not be activated.");
+                                    }
                                 }
                             }
                             finally
@@ -456,7 +626,12 @@ namespace WinMemoryCleaner
 
                         var mainWindow = new MainWindow();
 
-                        if (!Settings.StartMinimized)
+                        if (Settings.StartMinimized)
+                        {
+                            // Ensure Win32 HWND exists even when starting hidden in the tray
+                            new WindowInteropHelper(mainWindow).EnsureHandle();
+                        }
+                        else
                         {
                             ShowAndActivateMainWindow();
                         }

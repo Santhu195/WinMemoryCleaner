@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "変更済みの RAM ページをディスク（ページファイルまたはマップ済みファイル）に書き出し、スタンバイ リストへ移動します。\n\n高影響。ディスク書き込み I/O と SSD 摩耗が発生します。スタンバイ リストをクリアしない限り、単独では RAM を解放しません。",
   "No": "いいえ",
   "Ok": "はい",
+  "Open": "open",
   "OptimizationHotkey": "最適化ホットキー",
   "Optimize": "最適化",
   "OptimizeOnMiddleMouseClick": "マウスの中央ボタンのクリックで最適化",

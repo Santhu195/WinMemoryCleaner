@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "將已修改的 RAM 分頁寫入磁碟（分頁檔或對應檔案）並移至待命清單。\n\n高影響。會觸發磁碟寫入 I/O 與 SSD 磨損。若未清理待命清單，單獨執行不會釋放 RAM。",
   "No": "否",
   "Ok": "確定",
+  "Open": "open",
   "OptimizationHotkey": "最佳化快速鍵",
   "Optimize": "最佳化",
   "OptimizeOnMiddleMouseClick": "滑鼠中鍵點擊時最佳化",

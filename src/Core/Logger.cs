@@ -290,8 +290,9 @@ namespace WinMemoryCleaner
                 }
 
                 // Write structured JSON to Trace listeners and Event Viewer with stable Event ID
-                message = Helper.Serialize(log);
                 var eventId = GetEventId(log);
+                log.EventId = eventId;
+                message = Helper.Serialize(log);
 
                 switch (log.Level)
                 {

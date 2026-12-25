@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Escribe las páginas modificadas de RAM en el disco (archivo de paginación o archivos mapeados) y las mueve a la lista en espera.\n\nAlto impacto. Genera escritura I/O y desgaste en SSD. No libera RAM por sí sola sin vaciar la lista en espera.",
   "No": "no",
   "Ok": "aceptar",
+  "Open": "open",
   "OptimizationHotkey": "tecla de acceso rápido de optimización",
   "Optimize": "optimizar",
   "OptimizeOnMiddleMouseClick": "optimizar al hacer clic en el botón central del ratón",

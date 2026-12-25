@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "수정된 RAM 페이지를 디스크(페이지 파일 또는 매핑된 파일)에 기록하고 대기 목록으로 이동합니다.\n\n높은 영향. 디스크 쓰기 I/O와 SSD 마모가 발생합니다. 대기 목록을 비우지 않으면 단독으로 RAM을 확보하지 않습니다.",
   "No": "아니요",
   "Ok": "확인",
+  "Open": "open",
   "OptimizationHotkey": "최적화 단축키",
   "Optimize": "최적화",
   "OptimizeOnMiddleMouseClick": "마우스 가운데 버튼 클릭 시 최적화",

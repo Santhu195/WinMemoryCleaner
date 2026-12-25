@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Grava páginas modificadas da RAM no disco (ficheiro de paginação ou ficheiros mapeados) e move-as para a lista de espera.\n\nAlto impacto. Gera escritas de E/S em disco e desgaste em SSD. Não liberta RAM por si só sem limpar a lista de espera.",
   "No": "não",
   "Ok": "ok",
+  "Open": "open",
   "OptimizationHotkey": "tecla de atalho para otimização",
   "Optimize": "otimizar",
   "OptimizeOnMiddleMouseClick": "otimizar ao clicar no botão do meio do rato",

@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Shkruan faqet e modifikuara të RAM në disk (pagefile ose skedarë të hartuar) dhe i kalon në listën Standby.\n\nNdikim i lartë. Shkakton shkrim në disk (I/O) dhe konsum të SSD. Nuk liron RAM vetë pa pastruar listën Standby.",
   "No": "jo",
   "Ok": "në rregull",
+  "Open": "open",
   "OptimizationHotkey": "tasti kryesor i optimizimit",
   "Optimize": "optimizo",
   "OptimizeOnMiddleMouseClick": "optimizo me klikimin e butonit të mesëm të miut",

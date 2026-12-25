@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Scrive su disco le pagine RAM modificate (file di paging o file mappati) e le sposta nella Standby List.\n\nImpatto elevato. Genera scritture I/O e usura SSD. Non libera RAM da sola senza svuotare la Standby List.",
   "No": "no",
   "Ok": "ok",
+  "Open": "open",
   "OptimizationHotkey": "tasto di scelta rapida per l\u0027ottimizzazione",
   "Optimize": "ottimizza",
   "OptimizeOnMiddleMouseClick": "ottimizza al clic del pulsante centrale del mouse",

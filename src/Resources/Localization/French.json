@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Écrit les pages RAM modifiées sur le disque (fichier d\u0027échange ou fichiers mappés) et les déplace vers la liste de veille.\n\nImpact élevé. Déclenche des écritures disque (I/O) et une usure SSD. Ne libère pas de RAM seul sans vider la liste de veille.",
   "No": "non",
   "Ok": "d\u0027accord",
+  "Open": "open",
   "OptimizationHotkey": "raccourci clavier d\u0027optimisation",
   "Optimize": "optimiser",
   "OptimizeOnMiddleMouseClick": "optimiser avec le bouton central de la souris",

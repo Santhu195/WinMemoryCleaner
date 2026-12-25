@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Scríobhann sé leathanaigh RAM modhnaithe chuig an diosca (pagefile nó comhaid mapáilte) agus bogann sé iad go dtí an liosta Standby.\n\nTionchar ard. Cruthaíonn sé scríobh I/O agus caitheamh SSD. Ní shaorann sé RAM leis féin gan an liosta Standby a ghlanadh.",
   "No": "níl",
   "Ok": "ceart go leor",
+  "Open": "open",
   "OptimizationHotkey": "optamaithe hotkey",
   "Optimize": "optamaigh",
   "OptimizeOnMiddleMouseClick": "optamaigh ar chliceáil lárionad na luiche",

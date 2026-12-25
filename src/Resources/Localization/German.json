@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Schreibt geänderte RAM Seiten auf die Festplatte (Auslagerungsdatei oder zugeordnete Dateien) und verschiebt sie in die Standby Liste.\n\nHohe Auswirkung. Verursacht Schreib I/O und SSD Verschleiß. Gibt ohne Leerung der Standby Liste allein keinen RAM frei.",
   "No": "nein",
   "Ok": "ok",
+  "Open": "open",
   "OptimizationHotkey": "tastaturkürzel für optimierung",
   "Optimize": "optimieren",
   "OptimizeOnMiddleMouseClick": "optimieren bei mittlerem Mausklick",

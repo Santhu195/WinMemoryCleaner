@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Schrijft gewijzigde RAM pagina\u0027s naar schijf (wisselbestand of toegewezen bestanden) en verplaatst ze naar de Standby lijst.\n\nHoge impact. Veroorzaakt schrijf I/O en SSD slijtage. Maakt zelf geen RAM vrij zonder de Standby lijst te wissen.",
   "No": "nee",
   "Ok": "ok",
+  "Open": "open",
   "OptimizationHotkey": "optimalisatie sneltoets",
   "Optimize": "optimaliseren",
   "OptimizeOnMiddleMouseClick": "optimaliseren bij middelste muisklik",

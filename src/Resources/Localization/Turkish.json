@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Değiştirilmiş RAM sayfalarını diske (sayfa dosyası veya eşlenmiş dosyalar) yazar ve Bekleme Listesine taşır.\n\nYüksek etki. Disk yazma I/O işlemi ve SSD aşınması oluşturur. Bekleme Listesi temizlenmeden tek başına RAM boşaltmaz.",
   "No": "hayır",
   "Ok": "tamam",
+  "Open": "open",
   "OptimizationHotkey": "optimizasyon kısayol tuşu",
   "Optimize": "optimize et",
   "OptimizeOnMiddleMouseClick": "orta fare düğmesine tıklanınca optimize et",

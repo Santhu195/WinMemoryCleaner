@@ -22,7 +22,7 @@ namespace WinMemoryCleaner
 
         public ILogData Data { get; private set; }
 
-        public int EventId { get; private set; }
+        public int EventId { get; internal set; }
 
         public Enums.Log.Levels Level { get; private set; }
 

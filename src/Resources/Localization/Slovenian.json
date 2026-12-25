@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Zapiše spremenjene strani RAM na disk (ostraniščna datoteka ali preslikane datoteke) in jih premakne na seznam pripravljenosti.\n\nVelik vpliv. Sproži pisanje I/O in obrabo SSD. Brez čiščenja seznama pripravljenosti sam ne sprosti RAM.",
   "No": "ne",
   "Ok": "v redu",
+  "Open": "open",
   "OptimizationHotkey": "bližnjica za optimizacijo",
   "Optimize": "optimiziraj",
   "OptimizeOnMiddleMouseClick": "optimiziraj s klikom na srednji gumb miške",

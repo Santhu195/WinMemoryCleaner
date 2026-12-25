@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Upisuje izmenjene RAM stranice na disk (pagefile ili mapirane fajlove) i premešta ih na listu na čekanju.\n\nVisok uticaj. Izaziva I/O upis i trošenje SSD diska. Samostalno ne oslobađa RAM bez čišćenja liste na čekanju.",
   "No": "ne",
   "Ok": "u redu",
+  "Open": "open",
   "OptimizationHotkey": "prečica za optimizaciju",
   "Optimize": "optimizuj",
   "OptimizeOnMiddleMouseClick": "optimizacija klikom na srednji taster miša",

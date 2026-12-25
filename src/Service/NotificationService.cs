@@ -45,6 +45,9 @@ namespace WinMemoryCleaner
             // Notification Areas (Menu)
             _notifyIcon.ContextMenuStrip = new TrayIconContextMenuControl();
 
+            // Open / Show Main Window
+            _notifyIcon.ContextMenuStrip.Items.Add(Localizer.String.Open, null, (sender, args) => App.ShowMainWindowFromTray());
+
             // Optimize
             _notifyIcon.ContextMenuStrip.Items.Add(Localizer.String.Optimize, null, (sender, args) =>
             {

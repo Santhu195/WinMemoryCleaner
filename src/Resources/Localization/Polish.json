@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Zapisuje zmodyfikowane strony RAM na dysk (plik stronicowania lub pliki mapowane) i przenosi je na listę wstrzymania.\n\nWysoki wpływ. Wywołuje zapisy I/O i zużycie SSD. Samo w sobie nie zwalnia RAM bez wyczyszczenia listy wstrzymania.",
   "No": "nie",
   "Ok": "ok",
+  "Open": "open",
   "OptimizationHotkey": "skrót optymalizacji",
   "Optimize": "optymalizuj",
   "OptimizeOnMiddleMouseClick": "optymalizuj kliknięciem środkowego przycisku myszy",

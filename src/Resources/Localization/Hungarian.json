@@ -43,6 +43,7 @@
   "ModifiedPageListDescription": "Kiírja a módosított RAM lapokat a lemezre (lapozófájlba vagy leképezett fájlokba), majd áthelyezi őket a Készenléti listára.\n\nMagas hatás. Lemezírási I/O műveleteket és SSD kopást okoz. A Készenléti lista ürítése nélkül önmagában nem szabadít fel RAM memóriát.",
   "No": "nem",
   "Ok": "rendben",
+  "Open": "open",
   "OptimizationHotkey": "optimalizálás gyorsbillentyű",
   "Optimize": "optimalizálás",
   "OptimizeOnMiddleMouseClick": "optimalizálás középső egérgombra kattintáskor",
