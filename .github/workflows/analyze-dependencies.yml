@@ -53,9 +53,22 @@ jobs:
       - name: Restore dependencies and generate lock file
         run: nuget restore src/WinMemoryCleaner.sln -UseLockFile
 
+      - name: Check PAT availability
+        id: pat
+        env:
+          PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
+        shell: pwsh
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:PAT_TOKEN)) {
+            "available=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          } else {
+            "available=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            Write-Host "PAT_TOKEN secret not configured; skipping automated dependency PR creation."
+          }
+
       - name: Create Pull Request
         id: cpr
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        if: steps.pat.outputs.available == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: peter-evans/create-pull-request@v6
         with:
           token: ${{ secrets.PAT_TOKEN }}
@@ -68,7 +81,7 @@ jobs:
           delete-branch: true
 
       - name: Enable auto-merge on the PR
-        if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && steps.cpr.outputs.pull-request-number
+        if: steps.pat.outputs.available == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && steps.cpr.outputs.pull-request-number
         env:
           PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}

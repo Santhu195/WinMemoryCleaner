@@ -21,6 +21,7 @@ permissions:
 jobs:
   build:
     name: Build and Sign for Release
+    if: github.repository == 'IgorMundstein/WinMemoryCleaner'
     runs-on: windows-latest
     outputs:
       new_tag: ${{ steps.version.outputs.new_tag }}
